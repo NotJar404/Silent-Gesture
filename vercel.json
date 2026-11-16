@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build && node src/stage-vercel.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/learn", "destination": "/index.html" },
+    { "source": "/practice", "destination": "/index.html" },
+    { "source": "/library", "destination": "/index.html" },
+    { "source": "/sentences", "destination": "/index.html" },
+    { "source": "/word", "destination": "/index.html" },
+    { "source": "/silent-gesture-preview.html", "destination": "/index.html" },
+    { "source": "/silent-gesture-learn.html", "destination": "/index.html" },
+    { "source": "/assets/yuzuru-hello.png", "destination": "/assets/26c7a30c19d41e2c.png" }
+  ]
+}
