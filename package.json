@@ -1,0 +1,17 @@
+{
+  "name": "silent-gesture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/check-recordings.mjs && esbuild src/app.jsx --bundle --minify --format=esm --loader:.css=text --loader:.png=dataurl --outfile=dist/app.js",
+    "start": "node src/shoko-server.mjs",
+    "dev": "npm run build && npm start"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
