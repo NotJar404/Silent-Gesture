@@ -9,7 +9,7 @@ const characters = [
     [/\b(school|student)\b/, "Yuzuru is in middle school in the film."],
   ]],
   [/\b(yaekos?|(?:your|shokos|nishimiyas) (?:mom|mum|mother))\b/, "Yaeko Nishimiya is my mother. She raised me and Yuzuru.", "yaeko", [
-    [/\b(feel about|you like|protect\w*|look\w* out|worried)\b/, "My mom is protective of me and Yuzuru. She looks out for us when things are hard."],
+    [/\b(feel about|(?:what|how) about|you like|protect\w*|look\w* out|worried)\b/, "My mother, Yaeko, is protective of me and Yuzuru. She looks out for us when things are hard."],
   ]],
   [/\b(ito nishimiya|nishimiya ito|ito|(?:your|shokos) (?:grandma|grandmother))\b/, "Ito Nishimiya is my grandmother. She helped care for me and Yuzuru.", null, [
     [/\b(close|feel about|you like|help\w*|care\w*)\b/, "My grandmother helped look after us. Yuzuru was especially close to her."],
@@ -87,11 +87,12 @@ const replies = {
   unknownDetail: ["I don’t have that detail in my guide. I can tell you about my family, my school days, or what happened with Shoya."],
   film: ["A Silent Voice follows what happened after I transferred into Shoya’s class and how we reconnected years later. You can ask me about my family, a character, or a scene."],
   identity: ["I’m Shoko Nishimiya, your guide to Silent Gesture. It’s nice to meet you!"],
+  scope: ["I can help you find signs and example sentences, navigate lessons, and choose practice activities. You can also ask me about my story and the people in it."],
   greeting: ["Oh, hi! You can ask me about my family, people from A Silent Voice, or where to start on Silent Gesture."],
   thanks: ["You’re welcome! Come back whenever you want to practice."],
   sticker: ["Here’s a sticker for you!"],
   clarifyWhere: ["Which lesson, sticker, or place in the story do you mean?"],
-  other: ["I couldn’t match that to Silent Gesture or A Silent Voice. Try asking about a word, a sentence, the practice activities, or a character by name."],
+  other: ["I don’t have an answer for that question. Try rephrasing it or asking about a sign, a lesson, a practice activity, or a character."],
 };
 
 const shoyaName = /\b(shoya|shouya|ishida)\b/;
@@ -120,7 +121,7 @@ const rules = [
   ["shoyaCrush", shoyaName, /\b(?:crush on|in love with) (?:shoya|shouya|ishida)\b/],
   ["shoyaFriend", shoyaName, /\b(?:you|shoko|shouko) (?:and (?:shoya|shouya) )?(?:(?:become|became|are|were) )?friends?\b|\bfriends? with (?:shoya|shouya|ishida)\b/],
   ["shoyaFeelings", shoyaName, /\b(feel\w*|think about|relationship|opinion|forgiv\w*)\b/],
-  ["meet", /\b(shoya|shouya|ishida)\b/, /\b(meet|met|first saw)\b/],
+  ["meet", shoyaName, /\b(meet|met|first saw)\b/],
   ["confession", /\b(confess\w*|moon)\b/, /\b(shoya|shouya|ishida|you|your|shoko|shouko|scene)\b/],
   ["rescue", /\b(fireworks|balcony|hospital|coma|rescue\w*)\b/, /\b(shoya|shouya|ishida|shoko|shouko|you|your|scene|happen\w*|film|movie)\b/],
   ["ending", /^(?:the )?(?:ending|final scene)$|\b(end of (?:the )?(?:film|movie|story)|school festival)\b/],
@@ -183,12 +184,15 @@ function stripAddress(normalized) {
     .replace(/^(?:shoko|shouko) (?=(?:can|could|do|did|are|what|who|how|where|why|tell|send|show)\b)/, "");
 }
 
+const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|whats) your purpose|what (?:do you do|are you for|can i ask(?: you)?|can you (?:do|answer|explain|talk about|help(?: me)? with)|(?:kind of )?(?:questions|topics) (?:can i ask|can you (?:cover|answer))))(?: please)?$|\b(?:your scope|shokos scope|scope of (?:this|the) (?:chat|chatbot|assistant))\b/;
+
 export function replyToShoko(question, { legacy = false, location } = {}) {
   const normalized = normalizeAddress(question);
   const text = stripAddress(normalized);
   if (/^(hi|hello|hey|how are you(?: doing)?|how is it going|hows your day|nice to meet you)(?: shoko)?$/.test(normalized)) return replies.greeting;
   if (/^(thanks|thank you|bye|goodbye)(?: shoko)?$/.test(text)) return replies.thanks;
   if (/^(?:(?:hi|hello|hey)(?: shoko)? )?(?:who are you|what is your name|whats your name|introduce yourself|are you (?:really )?shoko(?: nishimiya)?)$/.test(text)) return replies.identity;
+  if (scopeQuestion.test(text)) return replies.scope;
   if (requestedSticker(text)) return replies.sticker;
   if (whereFollowUp.test(text)) return replies.clarifyWhere;
 
@@ -219,7 +223,7 @@ export function replyToShoko(question, { legacy = false, location } = {}) {
   if (topic && topic !== "film") return replies[topic];
 
   if (/^(?:your )?family$/.test(text)) return replies.family;
-  const aboutPeople = /\b(who (?:is|was|are|were)|familiar with|(?:you )?know|(?:you )?remember|(?:you )?(?:meet|met)|tell me about|what about|how (?:is|was)|relationship with|feel about)\b/;
+  const aboutPeople = /\b(who (?:is|was|are|were)|familiar with|know|remember|meet|met|tell me about|(?:what|how) about|how (?:is|was)|relationship with|feel about)\b/;
   if (people.length && (text.split(" ").length <= 3 || aboutPeople.test(text))) {
     return [people.map(([, answer]) => answer).join(" ")];
   }
@@ -233,37 +237,40 @@ const classmatesSheet = "8a2323c84f53bd04.png";
 const familiesSheet = "3f5b70d8f7968bac.png";
 
 function castSticker(file, row, label, poses = [0, 1, 2, 3]) {
-  const first = row * 4;
-  return { file, rows: 4, frames: poses.map(pose => first + pose), label };
+  return { file, rows: 4, frames: poses.map(pose => row * 4 + pose), label };
 }
+
+const castStickers = [
+  [classmatesSheet, [
+    ["nagatsuka", "Tomohiro Nagatsuka raises a fist and grins", "Tomohiro breaks into a grin", [0, 2, 3, 2]],
+    ["sahara", "Miyoko Sahara gives a shy wave", "Miyoko smiles bashfully", [0, 1, 3, 3]],
+    ["ueno", "Naoka Ueno tilts her head and folds her arms", "Naoka gives a small smile", [2, 1, 3, 3]],
+    ["kawai", "Miki Kawai adjusts her glasses and smiles", "Miki smiles with her eyes closed", [0, 2, 3, 3]],
+  ]],
+  [familiesSheet, [
+    ["mashiba", "Satoshi Mashiba waves and smiles", "Satoshi gives a bright smile", [0, 2, 2, 3]],
+    ["yaeko", "Yaeko Nishimiya gives a small nod", "Yaeko glances over and smiles", [0, 1, 3, 3]],
+    ["shimada", "Kazuki Shimada looks aside and brushes his hair back", "Kazuki glances up and looks aside", [0, 1, 1, 3]],
+    ["miyako", "Miyako Ishida gives a warm wave", "Miyako smiles with her eyes closed", [0, 2, 2, 3]],
+  ]],
+].flatMap(([file, rows]) => rows.flatMap(([id, label, alternate, poses], row) => [
+  [id, castSticker(file, row, label)],
+  [`${id}-alt`, castSticker(file, row, alternate, poses)],
+]));
+const thinkingFrames = [4, 5, 6, 7];
 
 const stickers = new Map([
   ["welcome", { file: shoyaSheet, frames: [4, 5, 6, 7, 6], cue: "✦", label: "Shoya says hello" }],
   ["study", { file: shoyaSheet, frames: [0, 1, 2, 3, 4], label: "Shoya writes in his notebook" }],
-  ["thinking", { file: shoyaSheet, frames: [4, 5, 6, 7], label: "Shoya pauses to think" }],
-  ["cheer", { file: shoyaSheet, frames: [4, 5, 6, 7], cue: "★", label: "Shoya cheers you on" }],
-  ["question", { file: shoyaSheet, frames: [4, 5, 6, 7], cue: "?", label: "Shoya looks puzzled" }],
+  ["thinking", { file: shoyaSheet, frames: thinkingFrames, label: "Shoya pauses to think" }],
+  ["cheer", { file: shoyaSheet, frames: thinkingFrames, cue: "★", label: "Shoya cheers you on" }],
+  ["question", { file: shoyaSheet, frames: thinkingFrames, cue: "?", label: "Shoya looks puzzled" }],
   ["unsure", { file: shokoNotebookSheet, frames: [0, 3, 1, 3], cue: "?", label: "Shoko pauses over her notebook" }],
   ["wave", { file: "f67e1a48c0a01b7c.png", frames: [0, 1, 2, 3, 4, 5, 6, 7], label: "Shoko waves" }],
   ["smile", { file: shokoNotebookSheet, frames: [0, 1, 2, 4], label: "Shoko smiles" }],
   ["notebook", { file: shokoNotebookSheet, frames: [0, 1, 2, 3, 4], label: "Shoko holds her notebook" }],
   ["snapshot", { file: "26c7a30c19d41e2c.png", frames: [0, 1, 2, 3], rows: 1, label: "Yuzuru holds up a photo" }],
-  ["nagatsuka", castSticker(classmatesSheet, 0, "Tomohiro Nagatsuka raises a fist and grins")],
-  ["sahara", castSticker(classmatesSheet, 1, "Miyoko Sahara gives a shy wave")],
-  ["ueno", castSticker(classmatesSheet, 2, "Naoka Ueno tilts her head and folds her arms")],
-  ["kawai", castSticker(classmatesSheet, 3, "Miki Kawai adjusts her glasses and smiles")],
-  ["mashiba", castSticker(familiesSheet, 0, "Satoshi Mashiba waves and smiles")],
-  ["yaeko", castSticker(familiesSheet, 1, "Yaeko Nishimiya gives a small nod")],
-  ["shimada", castSticker(familiesSheet, 2, "Kazuki Shimada looks aside and brushes his hair back")],
-  ["miyako", castSticker(familiesSheet, 3, "Miyako Ishida gives a warm wave")],
-  ["nagatsuka-alt", castSticker(classmatesSheet, 0, "Tomohiro breaks into a grin", [0, 2, 3, 2])],
-  ["sahara-alt", castSticker(classmatesSheet, 1, "Miyoko smiles bashfully", [0, 1, 3, 3])],
-  ["ueno-alt", castSticker(classmatesSheet, 2, "Naoka gives a small smile", [2, 1, 3, 3])],
-  ["kawai-alt", castSticker(classmatesSheet, 3, "Miki smiles with her eyes closed", [0, 2, 3, 3])],
-  ["mashiba-alt", castSticker(familiesSheet, 0, "Satoshi gives a bright smile", [0, 2, 2, 3])],
-  ["yaeko-alt", castSticker(familiesSheet, 1, "Yaeko glances over and smiles", [0, 1, 3, 3])],
-  ["shimada-alt", castSticker(familiesSheet, 2, "Kazuki glances up and looks aside", [0, 1, 1, 3])],
-  ["miyako-alt", castSticker(familiesSheet, 3, "Miyako smiles with her eyes closed", [0, 2, 2, 3])],
+  ...castStickers,
 ]);
 const destinations = new Set(Object.values(replies).map(([, , section]) => section).filter(Boolean));
 const historyKey = "sg-shoko-chat-v1";
@@ -343,7 +350,7 @@ function requestedSticker(text) {
 
 const topicStickers = [
   [[replies.other, replies.clarifyWhere, replies.unknownDetail], ["question", "unsure"]],
-  [[replies.greeting, replies.identity], ["wave", "welcome", "mashiba"]],
+  [[replies.greeting, replies.identity, replies.scope], ["wave", "welcome", "mashiba"]],
   [[replies.thanks, replies.quiz, replies.learningPath], ["nagatsuka", "cheer", "smile"]],
   [[replies.practice, replies.friends, replies.daily], ["sahara", "sahara-alt", "wave"]],
   [[replies.family, replies.life], ["yaeko", "snapshot", "yaeko-alt"]],
@@ -586,10 +593,10 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     if (outside) {
       response.classList.add("chat-outside");
       const status = document.createElement("strong");
-      status.textContent = "Out of scope";
+      status.textContent = "Try rephrasing";
       message.append(status, " ");
     }
-    message.append(answer);
+    message.append(outside ? replies.other[0] : answer);
     response.append(message);
     const reaction = sticker ?? (outside ? "question" : null);
     const animation = reaction ? createSticker(reaction, stickerSources) : null;
