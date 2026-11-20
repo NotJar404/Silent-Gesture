@@ -1,3 +1,11 @@
+.sg-site {
+  --sg-page-max: 1040px;
+  --sg-page-gutter: clamp(14px, 3vw, 30px);
+  --sg-page-width: min(var(--sg-page-max), calc(100% - 2 * var(--sg-page-gutter)));
+}
+.sg-site .wrap,
+.sg-site .shared-header .shared-nav { width: var(--sg-page-width); }
+
 .sg-learn .connected-learn {
   width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
@@ -820,12 +828,9 @@
   width: 100%;
   padding: 0 0 45px;
 }
-.connected-learn {
-  --cl-content-width:min(1180px,calc(100% - 48px));
-}
 .connected-learn > :is(.cl-tabs, #cl-panel, .cl-page-note),
 .cl-lead-inner {
-  width: var(--cl-content-width);
+  width: var(--sg-page-width);
   margin-inline: auto;
 }
 .connected-learn .cl-lead {
@@ -869,11 +874,6 @@
 }
 .connected-learn .cl-tabs {
   position: relative;
-}
-@media (max-width: 760px) {
-  .connected-learn {
-    --cl-content-width:calc(100% - 32px);
-  }
 }
 @media (max-width: 530px) {
   .connected-learn .cl-lead {
@@ -1188,7 +1188,7 @@
 /* Shared covers and navigation for Sign Library, Sentences, and Practice. */
 .sg-site .sg-tool-page {
   --tool-gap: clamp(16px, 2.7vw, 28px);
-  width: min(1180px, calc(100% - 48px));
+  width: var(--sg-page-width);
   padding-block: var(--tool-gap) clamp(35px, 6vw, 68px);
 }
 .sg-tool-page .sg-tool-cover {
@@ -1257,7 +1257,6 @@
 .sg-tool-page :is(.sg-sign-words, .sg-sign-examples) a { background: #fcfaf2; border-color: #d1dfce; }
 .sg-tool-page :is(.sg-sign-words, .sg-sign-examples) a:hover { border-color: #799c86; background: #eff5ea; }
 @media (max-width: 600px) {
-  .sg-site .sg-tool-page { width: calc(100% - 32px); }
   .sg-tool-nav a { font-size: .84rem; padding-inline: 4px; }
   .sg-tool-page .sg-sign-topics div { grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); gap: 6px; }
   .sg-tool-page .sg-sign-topics button { font-size: .82rem; padding: 6px 8px; }
