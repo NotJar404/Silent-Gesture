@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { hasReviewedRecording } from './sign-library.mjs';
 import { catalog, meanings, examplesFor, examplePreviewLimit, topicLabel } from './sign-examples.mjs';
 import { handshapeFiles, handshapeUrl } from './asl-alphabet.mjs';
+import { NotebookCover, NotebookHero } from './notebook-cover.jsx';
 
 export { catalog, topicLabel };
 const topics = ['All', ...new Set(catalog.map(entry => entry.topic))];
@@ -13,16 +14,6 @@ function exampleList(entries, query) {
     .filter(({ sentence }) => matches(`${entry.word} ${sentence}`, query)));
   return Array.from({ length: examplePreviewLimit }, (_, index) => groups.map(group => group[index]))
     .flat().filter(Boolean).slice(0, examplePreviewLimit);
-}
-
-function Cover({ title, text, sentences }) {
-  return <div className="sg-practice-cover sg-sign-cover">
-    <div><h1>{title}</h1><p>{text}</p></div>
-    <div className="sg-sign-photo" aria-hidden="true">
-      <img src="/assets/d3b4532cbc4021b5.png" alt="" />
-      {sentences && <span className="sg-courtyard-sprite sg-courtyard-yuzuru" />}
-    </div>
-  </div>;
 }
 
 function ExampleLinks({ examples, link, title }) {
@@ -40,81 +31,43 @@ function ExampleLinks({ examples, link, title }) {
   </div>;
 }
 
-export function SignNotebook({ sentences = false }) {
+export function SentencesNotebook() {
   const params = new URLSearchParams(location.search);
   const topicParam = params.get('topic');
   const [topic, setTopic] = useState(topics.includes(topicParam) ? topicParam : 'All');
   const [query, setQuery] = useState(params.get('q') ?? '');
-  const [page, setPage] = useState(Math.max(1, parseInt(params.get('page'), 10) || 1));
   const entries = catalog.filter(entry => topic === 'All' || entry.topic === topic);
-  const matching = entries.filter(entry => matches(`${entry.word} ${entry.meaning ?? meanings[entry.id] ?? ''}`, query));
-  const lastPage = Math.max(1, Math.ceil(matching.length / 8));
-  const currentPage = Math.min(page, lastPage);
-  const title = sentences ? 'Sentences' : 'Sign Library';
-  const fromLearn = !sentences && params.get('fromLearn') === '1';
-  const learnParams = new URLSearchParams();
-  if (topic !== 'All') learnParams.set('topic', topic);
-  if (query.trim()) learnParams.set('q', query.trim());
-  const details = (id, example) => {
-    const state = new URLSearchParams({ id, topic, q: query.trim() });
-    if (sentences) state.set('from', 'sentences');
-    else state.set('page', currentPage);
-    if (fromLearn) state.set('fromLearn', '1');
-    if (example !== undefined) state.set('example', example + 1);
-    return '/word?' + state;
-  };
-  const relatedExamples = !sentences && topic !== 'All' && matching.length > 0;
-  const updateQuery = value => { setQuery(value); setPage(1); };
-  return <main id="main" className={`wrap sg-practice-notebook sg-browse-notebook${sentences ? ' sg-sentence-notebook' : ''}`}>
-    {fromLearn && <a className="sg-sign-back" href={`/learn${learnParams.size ? '?' + learnParams : ''}#signs`}>
-      ← Back to vocabulary on Learn
-    </a>}
-    <Cover title={title} sentences={sentences} text={sentences
-      ? 'Find everyday phrases to explore in the sign viewer.'
-      : 'Look up a sign or browse by topic.'} />
-    <div className={`sg-sign-layout${relatedExamples ? ' sg-sign-layout-with-examples' : ''}`}>
-      <aside className="sg-sign-topics sg-practice-panel">
-        <h2>Topics</h2>
-        <div role="group" aria-label="Choose a topic">
-          {topics.map(option => <button key={option} type="button" aria-pressed={option === topic}
-            onClick={() => { setTopic(option); setPage(1); }}>
-            {option === 'All' ? 'All topics' : topicLabel(option)}
-          </button>)}
-        </div>
-      </aside>
-      <section className="sg-practice-panel sg-sign-results" aria-label={sentences ? 'Sentence results' : 'Sign results'}>
-        <label htmlFor="notebook-search">{sentences ? 'Search sentences' : 'Search words or meanings'}</label>
-        <div className="sg-notebook-search">
-          <span className="sg-search-icon" aria-hidden="true" />
-          <input id="notebook-search" type="search" value={query}
-            placeholder={sentences ? 'Try dog, Christmas, or help' : 'Try teacher or water'}
-            onChange={event => updateQuery(event.target.value)} />
-        </div>
-        {sentences ? <ExampleLinks examples={exampleList(entries, query)} link={details}
-          title={topic === 'All' ? 'Example sentences' : `${topicLabel(topic)} examples`} /> : <>
-          <div className="sg-sign-result-heading">
-            <h2>{topic === 'All' ? 'All signs' : topicLabel(topic)}</h2>
-            <p role="status">{matching.length} {matching.length === 1 ? 'entry' : 'entries'}</p>
+  // Rotate through topics in the initial list so it shows a range of situations.
+  const examples = topic === 'All' && !query.trim()
+    ? exampleList(topics.slice(1).map(key => entries.find(entry => entry.topic === key)).filter(Boolean), '')
+    : exampleList(entries, query);
+  const details = (id, example) => '/word?' + new URLSearchParams({
+    id, topic, q: query.trim(), from: 'sentences', example: example + 1,
+  });
+  return <main id="main" className="wrap sg-practice-notebook sg-tool-page sg-browse-notebook sg-sentence-notebook">
+    <NotebookCover page="sentences" />
+    <section className="sg-practice-panel sg-sign-results" aria-label="Sentence results">
+      <div className="sg-notebook-filter-bar">
+        <div>
+          <label htmlFor="notebook-search">Search sentences</label>
+          <div className="sg-notebook-search">
+            <span className="sg-search-icon" aria-hidden="true" />
+            <input id="notebook-search" type="search" value={query} placeholder="Try dog, Christmas, or help"
+              onChange={event => setQuery(event.target.value)} />
           </div>
-          {matching.length ? <div className="sg-sign-words">
-            {matching.slice((currentPage - 1) * 8, currentPage * 8).map(entry =>
-              <a key={entry.id} href={details(entry.id)}>
-                <span><strong>{entry.word}</strong>{topic === 'All' && <small>{topicLabel(entry.topic)}</small>}</span>
-                <span className="sg-result-arrow" aria-hidden="true">→</span>
-              </a>)}
-          </div> : <p>No matching signs. Try another search or topic.</p>}
-          {lastPage > 1 && <div className="sg-sign-controls" aria-label="Sign Library pages">
-            <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
-            <span role="status">Page {currentPage} of {lastPage}</span>
-            <button type="button" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button>
-          </div>}
-          {topic === 'Numbers' && <p><a href="/learn#numbers">See ASL numbers</a></p>}
-        </>}
-      </section>
-      {relatedExamples && <section className="sg-practice-panel sg-sign-topic-examples">
-        <ExampleLinks examples={exampleList(matching, '')} link={details} title="Example sentences" />
-      </section>}
-    </div>
+        </div>
+        <div>
+          <label htmlFor="notebook-topic">Topic</label>
+          <select id="notebook-topic" value={topic} onChange={event => setTopic(event.target.value)}>
+            {topics.map(option => <option key={option} value={option}>
+              {option === 'All' ? 'All topics' : topicLabel(option)}
+            </option>)}
+          </select>
+        </div>
+      </div>
+      <ExampleLinks examples={examples} link={details}
+        title={topic === 'All' ? 'Everyday examples' : topicLabel(topic) + ' examples'} />
+    </section>
   </main>;
 }
 
@@ -132,7 +85,19 @@ function Fingerspelling({ text }) {
   }
   if (!letter) return <p>This entry contains no alphabet letters. <a href="/learn#numbers">See ASL numbers</a>.</p>;
   return <>
-    <p>{/\d/.test(text) ? 'Choose a letter. Digits are skipped in this view.' : 'Choose a letter or step through the spelling in order.'}</p>
+    <div className="sg-practice-reference sg-entry-handshape">
+      {failed ? <p>Handshape illustration unavailable.</p> :
+        <img key={position} src={handshapeUrl(letter)} width="132" height="132" alt={`ASL handshape for ${letter}`} onError={() => setFailed(true)} />}
+      <div>
+        <strong role="status">{letter} · Letter {position + 1} of {letters.length}</strong>
+        {['J', 'Z'].includes(letter) && <p>Follow the arrow to see how the letter moves.</p>}
+        <div className="sg-sign-controls">
+          <button type="button" disabled={position === 0} onClick={() => choose(position - 1)}>Previous letter</button>
+          <button type="button" disabled={position === letters.length - 1} onClick={() => choose(position + 1)}>Next letter</button>
+        </div>
+      </div>
+    </div>
+    <p className="sg-entry-letter-hint">{/\d/.test(text) ? 'Choose a letter. Digits are skipped in this view.' : 'Choose any letter to jump to it.'}</p>
     <div className="sg-sign-spelling" role="group" aria-label="Letters in the spelling">
       {groups.map((group, word) => group.length > 0 && <div key={word}>
         {group.map(value => {
@@ -141,16 +106,6 @@ function Fingerspelling({ text }) {
             aria-pressed={current === position} onClick={() => choose(current)}>{value}</button>;
         })}
       </div>)}
-    </div>
-    <div className="sg-practice-reference">
-      {failed ? <p>Handshape illustration unavailable.</p> :
-        <img key={position} src={handshapeUrl(letter)} width="132" height="132" alt={`ASL handshape for ${letter}`} onError={() => setFailed(true)} />}
-      <strong role="status">{letter} · Letter {position + 1} of {letters.length}</strong>
-      {['J', 'Z'].includes(letter) && <p>Follow the arrow to see how the letter moves.</p>}
-    </div>
-    <div className="sg-sign-controls">
-      <button type="button" disabled={position === 0} onClick={() => choose(position - 1)}>Previous letter</button>
-      <button type="button" disabled={position === letters.length - 1} onClick={() => choose(position + 1)}>Next letter</button>
     </div>
     <p className="sg-practice-credit">Handshape illustrations by WPClipart via <a href="https://commons.wikimedia.org/wiki/Category:ASL_letters">Wikimedia Commons</a>.</p>
   </>;
@@ -167,17 +122,15 @@ export function SignEntry() {
   params.delete('id');
   params.delete('example');
   params.delete('from');
+  if (!fromSentences && entry) params.set('selected', entry.id);
   const back = `${fromSentences ? '/sentences' : '/library'}?${params}`;
   const selected = examples[example];
   const recording = selected ? entry?.sentenceRecordings?.[selected] : entry;
-  return <main id="main" className="wrap sg-practice-notebook">
+  return <main id="main" className="wrap sg-practice-notebook sg-tool-page sg-entry-page">
     <a className="sg-sign-back" href={back}>← Back to {fromSentences ? 'Sentences' : 'Sign Library'}</a>
     {entry ? <>
-      <div className="sg-practice-cover">
-        <div><span className="sg-kicker">{topicLabel(entry.topic)}</span><h1>{entry.word}</h1>
-          <p>{entry.meaning ?? meanings[entry.id]}</p></div>
-        <div aria-hidden="true" className="sg-practice-art"><span className="sg-courtyard-sprite sg-courtyard-shoya" /></div>
-      </div>
+      <NotebookHero title={entry.word} label={topicLabel(entry.topic)}
+        text={entry.meaning ?? meanings[entry.id]} character="shoya" />
       <div className="sg-sign-entry-layout">
         <section className="sg-practice-panel" aria-label="Sign viewer">
           {selected && <div className="sg-sign-selection">
@@ -190,14 +143,14 @@ export function SignEntry() {
           </div>
           {spell ? <Fingerspelling key={example} text={selected ?? entry.word} /> :
             hasReviewedRecording(recording) ? <>
-              <p>{entry.language} demonstration</p>
+              <p>{recording.language} demonstration</p>
               <video controls playsInline preload="metadata" src={recording.video} aria-label={`${selected ?? entry.word} in ${recording.language}`} />
-            </> : <p>{selected ? 'Signed sentence recording pending.' : 'Sign recording pending.'}</p>}
+            </> : <p className="sg-entry-pending">{selected ? 'Signed sentence recording pending.' : 'Sign recording pending.'}</p>}
         </section>
         {examples.length > 0 && <section className="sg-practice-panel">
-          <h2>Example sentences</h2>
-          <ol className="sg-sign-examples">{examples.map((sentence, index) => <li key={sentence}>
-            <button type="button" aria-pressed={index === example} onClick={() => setExample(index)}>{sentence}</button>
+          <h2>{selected ? 'More examples' : 'Example sentences'}</h2>
+          <ol className="sg-sign-examples">{examples.map((sentence, index) => index !== example && <li key={sentence}>
+            <button type="button" onClick={() => setExample(index)}>{sentence}</button>
           </li>)}</ol>
         </section>}
       </div>

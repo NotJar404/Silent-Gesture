@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { readFirstHelloProgress } from './first-hello.jsx';
 
 const chapters = [
@@ -28,34 +28,55 @@ const courtyardTips = [
   },
 ];
 
-function Courtyard() {
-  const [active, setActive] = useState('shoko');
-  const tip = courtyardTips.find(({ id }) => id === active);
+function Page({ page, hidden = false, playing = false, replay = 0, onReplay }) {
+  return <div className="sg-notebook-page-content" aria-hidden={hidden || undefined}>
+    <div className="sg-notebook-byline">
+      <p className="sg-notebook-from">A note from <strong>{page.character}</strong></p>
+      {!hidden && <button type="button" className="sg-notebook-replay" aria-label={`Replay ${page.character}’s sticker`} onClick={onReplay}>Replay sticker</button>}
+    </div>
+    <div className="sg-notebook-portrait" aria-hidden="true">
+      <span key={`${page.id}-${replay}`} data-playing={playing} className={`sg-courtyard-sprite sg-courtyard-${page.id}`} />
+    </div>
+    <div className="sg-notebook-note"><h3>{page.title}</h3><p>{page.description}</p></div>
+  </div>;
+}
 
-  return <section className="sg-courtyard-card" aria-labelledby="sg-courtyard-heading">
-    <h2 id="sg-courtyard-heading">Before you start signing</h2>
-    <div className="sg-courtyard-art" aria-hidden="true">
-      <span className="sg-petal sg-petal-one" />
-      <span className="sg-petal sg-petal-two" />
-      <span className="sg-petal sg-petal-three" />
-      <div className="sg-courtyard-cast">
-        {courtyardTips.map(({ id }) => <div key={id} className="sg-courtyard-character" data-active={active === id}>
-          <span key={active === id ? 'selected' : 'resting'} className={`sg-courtyard-sprite sg-courtyard-${id}`} />
-        </div>)}
+function Courtyard() {
+  const [index, setIndex] = useState(0);
+  const [turn, setTurn] = useState(null);
+  const [replay, setReplay] = useState(0);
+  const timer = useRef(null);
+  const nextButton = useRef(null);
+  const previousButton = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function goTo(next) {
+    if (turn || next < 0 || next >= courtyardTips.length) return;
+    const backwards = next < index;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTurn({ page: courtyardTips[index], backwards });
+      timer.current = setTimeout(() => setTurn(null), 650);
+    }
+    setIndex(next);
+    // Keep keyboard focus on an available page control at either end.
+    if (next === courtyardTips.length - 1) previousButton.current?.focus();
+    if (next === 0) nextButton.current?.focus();
+  }
+
+  return <section className="sg-courtyard-card sg-character-notebook" aria-labelledby="sg-courtyard-heading">
+    <span className="sg-notebook-rings" aria-hidden="true" />
+    <div className="sg-notebook-heading"><span className="sg-notebook-tab">A small guide</span><h2 id="sg-courtyard-heading">Before you start signing</h2></div>
+    <div className="sg-notebook-page-stack">
+      <div className="sg-notebook-leaf">
+        <Page page={courtyardTips[index]} playing={!turn} replay={replay} onReplay={() => setReplay(value => value + 1)} />
       </div>
+      {turn && <div className={`sg-notebook-turn ${turn.backwards ? 'sg-notebook-turn-back' : ''}`} aria-hidden="true"><Page page={turn.page} hidden /></div>}
     </div>
-    <div className="sg-courtyard-choices" role="group" aria-label="Choose a character for a communication tip">
-      {courtyardTips.map(({ id, character }) => <button key={id} type="button"
-        aria-pressed={active === id} aria-controls="sg-courtyard-tip" onClick={() => setActive(id)}>
-        {character}
-      </button>)}
-    </div>
-    <div id="sg-courtyard-tip" className="sg-courtyard-tip" role="status" aria-atomic="true">
-      <div key={active}>
-        <strong>{tip.title}</strong>
-        <p>{tip.description}</p>
-      </div>
-    </div>
+    <nav className="sg-notebook-navigation" aria-label="Communication notebook pages">
+      <button ref={previousButton} type="button" disabled={index === 0} onClick={() => goTo(index - 1)}>Back</button>
+      <span role="status" aria-atomic="true">Page {index + 1} of {courtyardTips.length}<span className="sg-notebook-sr"> · {courtyardTips[index].character}: {courtyardTips[index].title}</span></span>
+      <button ref={nextButton} type="button" disabled={index === courtyardTips.length - 1} onClick={() => goTo(index + 1)}>{index === courtyardTips.length - 1 ? 'Last page' : `Next: ${courtyardTips[index + 1].character}`}</button>
+    </nav>
   </section>;
 }
 

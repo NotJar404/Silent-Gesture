@@ -85,6 +85,8 @@ const replies = {
   friends: ["Miyoko Sahara made an effort to communicate with me in elementary school. Years later, we reconnected, and I also spent time with Shoya and his friends."],
   life: ["I grew up with my younger sister Yuzuru, my mother, and my grandmother. In elementary school, I used a notebook to talk with classmates. Years later, I reconnected with some of them, including Shoya and Miyoko."],
   unknownDetail: ["I don’t have that detail in my guide. I can tell you about my family, my school days, or what happened with Shoya."],
+  age: ["I’m around 17 when Shoya and I meet again in high school. The earlier part of my story takes place when we’re in sixth grade."],
+  grudge: ["What happened hurt me. When Shoya reached out again, I wanted to try being friends. Reconnecting took time, and the hurt was still part of what we had to work through."],
   film: ["A Silent Voice follows what happened after I transferred into Shoya’s class and how we reconnected years later. You can ask me about my family, a character, or a scene."],
   identity: ["I’m Shoko Nishimiya, your guide to Silent Gesture. It’s nice to meet you!"],
   scope: ["I can help you find signs and example sentences, navigate lessons, and choose practice activities. You can also ask me about my story and the people in it."],
@@ -96,7 +98,7 @@ const replies = {
 };
 
 const shoyaName = /\b(shoya|shouya|ishida)\b/;
-const privateDetail = /\b(birthday|date of birth|zodiac|favorite (?:food|color)|favourite (?:food|colour))\b/;
+const privateDetail = /\b(birthday|date of birth|zodiac|favou?rite)\b/;
 const wantsToLearn = /\b(?:i|we) (?:learn|start|begin|practi[cs]e|study|sign|get started|want to learn)|\bteach me\b/;
 const signing = /\b(sign language|signing|(?:to|learn|practice) sign|signs)\b/;
 const site = /\b(silent gesture|this (?:website|site)|on (?:the|your) (?:website|site)|here)\b/;
@@ -184,6 +186,49 @@ function stripAddress(normalized) {
     .replace(/^(?:shoko|shouko) (?=(?:can|could|do|did|are|what|who|how|where|why|tell|send|show)\b)/, "");
 }
 
+const selfReference = /\b(you|your|yourself|shokos?|shoukos?)\b/;
+const ageQuestion = /\b(age|how old|years old)\b/;
+const personalQuestion = /\b(name|called|call (?:her|him|you)|born|birthday|height|tall|weight|favorite|favourite|hobbies|hobby|live|lives|from|father|dad|job|occupation)\b/;
+const feelingsQuestion = /\b(grudges?|resent\w*|hat(?:e|es|ed)|bitter\w*|forgiv\w*|(?:still )?(?:angry|mad) (?:at|with))\b/;
+
+function personalReply(text) {
+  // Possessives retain their base names for the existing character patterns.
+  const words = text.replace(/\b(mothers|moms|mums|sisters|grandmothers|grandmas)\b/g, word => word.slice(0, -1))
+    .replace(/\bher (mother|mom|mum|sister|grandmother|grandma)\b/g, 'shokos $1');
+  const named = characters.filter(([name]) => name.test(words));
+  const self = (selfReference.test(words) || words === 'age') && !named.some(([, , id]) => id !== 'wave');
+  const nameQuestion = /\b(names?|surname|called|call)\b/.test(words);
+
+  if (self && nameQuestion && /\b(last|family|sur) ?name\b/.test(words)) return ['My family name is Nishimiya, and my given name is Shoko.'];
+  if (self && /\b(are you (?:a )?(?:boy|girl)|your gender)\b/.test(words)) return ['I’m a girl. My name is Shoko Nishimiya.'];
+
+  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:mom|mum|mother)\b/.test(words)) return [characters[2][1]];
+  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:little |younger )?sister\b/.test(words)) return [characters[1][1]];
+  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:grandma|grandmother)\b/.test(words)) return [characters[3][1]];
+  if (nameQuestion && /\b(?:you|your|yourself)\b/.test(words) && !named.length) return replies.identity;
+  if (ageQuestion.test(words)) {
+    if (self) return replies.age;
+    if (named.length === 1 && named[0][2] === 'snapshot') return ['Yuzuru is my younger sister and a middle school student. I don’t have an exact age for her.'];
+    if (named.length) return ['I don’t know their exact age. I can tell you how I know them or their role in my story.'];
+  }
+  if (feelingsQuestion.test(words) && (selfReference.test(words) || named.length)) {
+    const aboutShoya = named.every(([, , id]) => id === 'study' || id === 'wave');
+    const myFeelings = /\b(you|your|shoko|shouko)\b/.test(words);
+    if (/\b(?:shoya|shouya|naoka|ueno|yuzuru)\s+(?:still )?(?:hate\w*|resent\w*|forgiv\w*) (?:you|shoko)\b/.test(words)) return ['I can’t know exactly what they felt inside. I can tell you what happened between us.'];
+    if (aboutShoya && myFeelings) return replies.grudge;
+    if (named.some(([, , id]) => id === 'ueno') && myFeelings) return ['My relationship with Naoka was painful and complicated. I can talk about what happened between us, but I can’t say that all those feelings simply went away.'];
+    return ['I don’t know exactly what they felt inside. I can tell you what happened between us.'];
+  }
+  if (named.length && nameQuestion) return [named.map(([, answer]) => answer).join(' ')];
+  if (privateDetail.test(words) && (self || named.length)) return ['I don’t know that detail well enough to give you a reliable answer. You can ask about my family or how I know someone.'];
+  if (personalQuestion.test(words) && (named.length || self)) {
+    const detail = named.length === 1 && named[0][3]?.find(([clue]) => clue.test(words));
+    if (detail) return [detail[1]];
+    return self ? replies.unknownDetail : ['I don’t know that detail about them well enough. I can tell you how I know them.'];
+  }
+  return null;
+}
+
 const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|whats) your purpose|what (?:do you do|are you for|can i ask(?: you)?|can you (?:do|answer|explain|talk about|help(?: me)? with)|(?:kind of )?(?:questions|topics) (?:can i ask|can you (?:cover|answer))))(?: please)?$|\b(?:your scope|shokos scope|scope of (?:this|the) (?:chat|chatbot|assistant))\b/;
 
 export function replyToShoko(question, { legacy = false, location } = {}) {
@@ -195,6 +240,13 @@ export function replyToShoko(question, { legacy = false, location } = {}) {
   if (scopeQuestion.test(text)) return replies.scope;
   if (requestedSticker(text)) return replies.sticker;
   if (whereFollowUp.test(text)) return replies.clarifyWhere;
+
+  // A sign lookup should keep its website meaning, even for words such as “age”.
+  const signLookup = /\b(sign for|how (?:do|can) i sign|in asl|in sign language|sign library|example sentence)\b/.test(text);
+  if (!signLookup) {
+    const personal = personalReply(text);
+    if (personal) return personal;
+  }
 
   const learningTopic = findTopic(learningRules, text);
   if (learningTopic === "learnLikeShoya") return replies[learningTopic];
@@ -223,7 +275,7 @@ export function replyToShoko(question, { legacy = false, location } = {}) {
   if (topic && topic !== "film") return replies[topic];
 
   if (/^(?:your )?family$/.test(text)) return replies.family;
-  const aboutPeople = /\b(who (?:is|was|are|were)|familiar with|know|remember|meet|met|tell me about|(?:what|how) about|how (?:is|was)|relationship with|feel about)\b/;
+  const aboutPeople = /\b(who (?:is|was|are|were)|familiar with|know|remember|meet|met|tell me about|(?:what|how) about|how (?:is|was)|relationship with|feel about|name|called)\b/;
   if (people.length && (text.split(" ").length <= 3 || aboutPeople.test(text))) {
     return [people.map(([, answer]) => answer).join(" ")];
   }
@@ -354,7 +406,7 @@ const topicStickers = [
   [[replies.thanks, replies.quiz, replies.learningPath], ["nagatsuka", "cheer", "smile"]],
   [[replies.practice, replies.friends, replies.daily], ["sahara", "sahara-alt", "wave"]],
   [[replies.family, replies.life], ["yaeko", "snapshot", "yaeko-alt"]],
-  [[replies.shoyaApology, replies.shoyaFeelings, replies.past, replies.rescue], ["notebook", "thinking"]],
+  [[replies.shoyaApology, replies.shoyaFeelings, replies.grudge, replies.past, replies.rescue], ["notebook", "thinking"]],
   [[replies.shoyaCrush, replies.confession, replies.shoyaDating, replies.shoyaReciprocity], ["smile", "notebook"]],
   [[replies.video, replies.camera], ["snapshot", "study", "thinking"]],
   [[replies.review, replies.notebook], ["notebook", "study", "smile"]],

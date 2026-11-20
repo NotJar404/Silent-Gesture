@@ -11,6 +11,7 @@ import digit9 from '../public/assets/asl-number-9.png';
 import { catalog, topicLabel } from './sign-notebook.jsx';
 import { examplesFor, meanings, sentenceCompletion } from './sign-examples.mjs';
 import React, { useEffect, useRef, useState } from 'react';
+import { NotebookCover } from './notebook-cover.jsx';
 import { handshapeFiles, handshapeUrl } from './asl-alphabet.mjs';
 import { hasReviewedRecording, numberSigns } from './sign-library.mjs';
 
@@ -235,8 +236,10 @@ function FingerspellingRound() {
           <small>{description}</small>
         </label>)}
       </fieldset>
-      <label>Round length<select name="length" defaultValue="5"><option value="3">3 letters</option><option value="5">5 letters</option><option value="10">10 letters</option></select></label>
-      <button className="sg-primary" type="submit">Start round</button>
+      <div className="sg-practice-start">
+        <label>Round length<select name="length" defaultValue="5"><option value="3">3 letters</option><option value="5">5 letters</option><option value="10">10 letters</option></select></label>
+        <button className="sg-primary" type="submit">Start round</button>
+      </div>
     </form>}
     {card && <RoundCard key={`${round.id}-${index}`} {...card} index={index} total={round.cards.length} mode={round.mode}
       onNext={result => setRound({ ...round, results: [...round.results, result] })} />}
@@ -307,16 +310,8 @@ export function NumbersReference() {
 
 export function PracticeNotebook() {
   const [sheet, setSheet] = useState(makeWorksheet);
-  return <main id="main" className="wrap sg-practice-notebook">
-    <div className="sg-practice-cover">
-      <div>
-        <h1>Practice notebook</h1>
-        <p>Practice ASL handshapes or try today’s practice sheet.</p>
-      </div>
-      <div aria-hidden="true" className="sg-practice-art">
-        <span className="sg-courtyard-sprite sg-courtyard-shoya" />
-      </div>
-    </div>
+  return <main id="main" className="wrap sg-practice-notebook sg-tool-page">
+    <NotebookCover page="practice" />
     <nav className="sg-practice-nav" aria-label="Practice sections">
       <a id="alphabet" href="/learn#alphabet">Alphabet reference ↗</a>
       <a className="sg-primary" href="#round">Flashcards &amp; quiz</a>
