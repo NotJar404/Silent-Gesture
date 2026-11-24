@@ -9,7 +9,7 @@ const pages = new Map([
   ['/silent-gesture-learn.html', 'legacy/silent-gesture-learn.html'],
 ]);
 const bundle = new URL('../dist/app.js', import.meta.url);
-const guideModules = new Set(['/shoko-guide.mjs', '/shoko-site-guide.mjs', '/sign-library.mjs', '/sign-examples.mjs']);
+const guideModules = new Set(['/shoko-guide.mjs', '/shoko-site-guide.mjs', '/sign-library.mjs', '/sign-examples.mjs', '/browse-vocabulary.mjs']);
 
 function json(response, status, data) {
   response.writeHead(status, {
@@ -20,7 +20,9 @@ function json(response, status, data) {
 }
 
 const server = createServer(async (request, response) => {
-  const path = request.url?.split('?')[0];
+  const requestedPath = request.url?.split('?')[0];
+  // Legacy pages share the same relative artwork URLs on disk and in the preview.
+  const path = requestedPath?.startsWith('/public/assets/') ? requestedPath.slice('/public'.length) : requestedPath;
   const video = /^\/media\/[a-z0-9_-]+\.(mp4|webm)$/i.exec(path ?? '');
   if (request.method === 'GET' && video) {
     const file = new URL('../public' + path, import.meta.url);

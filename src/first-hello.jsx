@@ -11,6 +11,7 @@ const questions = [
 ];
 
 const activityCount = clips.length + 1;
+const activityTitles = [...clips.map(clip => clip.word), 'Recognition quiz'];
 const progressKey = 'sg-first-hello';
 
 export function readFirstHelloProgress() {
@@ -128,6 +129,7 @@ export function FirstHello() {
   }
 
   function goTo(nextStep) {
+    if (nextStep === step) return;
     focusActivity.current = true;
     if (location.hash.startsWith('#hello-')) history.replaceState(null, '', '#first-hello');
     setStep(nextStep);
@@ -163,35 +165,49 @@ export function FirstHello() {
         <span key={sticker} className="hello-sticker" aria-hidden="true" />
       </button>
     </div>
-    <div className="hello-progress">
-      <label htmlFor="hello-progress">Step {step + 1} of {activityCount}</label>
-      {progress.completed && <span>Lesson completed</span>}
-      <progress id="hello-progress" value={step + 1} max={activityCount} />
-    </div>
     {clips.map(clip => <span key={clip.id} id={'hello-' + clip.id} className="hello-anchor" />)}
     <span id="hello-quiz" className="hello-anchor" />
-    <article className="hello-card">
-      <div className="hello-activity-header">
-        <p>{item ? 'Current activity' : 'Recognition quiz'}</p>
-        <h3 ref={activityHeading} tabIndex={-1}>{item?.word ?? 'Recognize the sign'}</h3>
-      </div>
-      {item ? <>
-        <Clip key={item.id} item={item} />
-        {hasReviewedRecording(item) && <p>{item.watch}</p>}
-        {item.meaning && <div className="exchange-meaning">
-          <strong>{hasReviewedRecording(item) ? 'English meaning' : 'English script for the planned recording'}</strong>
-          <p>{item.meaning}</p>
-        </div>}
-      </> : <RecognitionQuiz onFinish={() => {
-        if (clips.every(hasReviewedRecording)) saveProgress({ step, completed: true });
-      }} />}
-      <div className="hello-player hello-navigation" role="group" aria-label="Lesson navigation">
-        <button type="button" disabled={step === 0} onClick={() => goTo(step - 1)}>← Back</button>
-        {item && <button className="hello-next" type="button" onClick={() => goTo(step + 1)}>
-          {clips[step + 1] ? `Next: ${clips[step + 1].word}` : 'Next: Recognition quiz'} →
-        </button>}
-      </div>
-    </article>
+    <div className="hello-layout">
+      <nav className="hello-steps" aria-labelledby="hello-steps-title">
+        <h3 id="hello-steps-title">Lesson steps</h3>
+        <ol>
+          {activityTitles.map((title, index) => <li key={title}>
+            <button type="button" aria-current={step === index ? 'step' : undefined}
+              onClick={() => goTo(index)}>
+              <span className="hello-step-index" aria-hidden="true">{index + 1}</span>{title}
+            </button>
+          </li>)}
+        </ol>
+      </nav>
+      <article className="hello-card" aria-labelledby="hello-activity-title">
+        <div className="hello-activity-header">
+          <h3 id="hello-activity-title" ref={activityHeading} tabIndex={-1}>{item?.word ?? 'Recognize the sign'}</h3>
+          <div className="hello-progress">
+            <label htmlFor="hello-progress">{progress.completed ? 'Lesson completed' : `Step ${step + 1} of ${activityCount}`}</label>
+            <progress id="hello-progress" value={progress.completed ? activityCount : step + 1} max={activityCount} />
+          </div>
+        </div>
+        {item ? <>
+          <Clip key={item.id} item={item} />
+          {hasReviewedRecording(item) && <p>{item.watch}</p>}
+          {item.id === 'hello' && !hasReviewedRecording(item) && <a className="hello-context" href="#mini-lesson">
+            See hello in a conversation <span aria-hidden="true">↘</span>
+          </a>}
+          {item.meaning && <div className="exchange-meaning">
+            <strong>{hasReviewedRecording(item) ? 'English meaning' : 'English script for the planned recording'}</strong>
+            <p>{item.meaning}</p>
+          </div>}
+        </> : <RecognitionQuiz onFinish={() => {
+          if (clips.every(hasReviewedRecording)) saveProgress({ step, completed: true });
+        }} />}
+        <div className="hello-player hello-navigation" role="group" aria-label="Lesson navigation">
+          <button type="button" disabled={step === 0} onClick={() => goTo(step - 1)}>← Back</button>
+          {item && <button className="hello-next" type="button" onClick={() => goTo(step + 1)}>
+            {clips[step + 1] ? `Next: ${clips[step + 1].word}` : 'Next: Recognition quiz'} →
+          </button>}
+        </div>
+      </article>
+    </div>
     <details className="hello-credit"><summary>Lesson credits and resources</summary>
       <p>Demonstrated by {demonstrator || '— credit pending'}<br />Reviewed by {reviewer || '— review pending'}</p>
       <a href="#resources">Learning resources</a>
@@ -201,7 +217,8 @@ export function FirstHello() {
 
 export const firstHelloStyles = `
 .first-hello {
-  --lesson-inset: clamp(16px, 3vw, 30px);
+  --lesson-inset: clamp(13px, 2.4vw, 24px);
+  --hello-green: #285448;
   margin: 38px 0 35px;
   scroll-margin-top: 20px;
   border: 1px solid #d5dfd5;
@@ -216,35 +233,102 @@ export const firstHelloStyles = `
   gap: 12px;
   padding: var(--lesson-inset);
   border-radius: 15px 15px 0 0;
-  background: linear-gradient(110deg, #e4efe5, #f7f1e5);
+  background: linear-gradient(112deg, #e5eee3, #f8eee3);
+  border-bottom: 1px solid #d5dfd5;
 }
-.hello-cover h2 { font-size: clamp(2rem, 4vw, 3rem); margin: 4px 0; }
+.hello-cover h2 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1; margin: 4px 0; }
 .hello-cover .eyebrow { color: #365e52; }
-.hello-cover p { max-width: 52ch; margin: 6px 0 0; }
+.hello-cover p { max-width: 42ch; margin: 7px 0 0; color: #465c55; }
 .hello-credit{font-size:13px;color:#415e56}
 .hello-anchor{display:block;scroll-margin-top:20px}
-.hello-character{flex:none;display:grid;justify-items:center;border:0;background:transparent;color:#365e64;font:600 13px system-ui;cursor:pointer}
-.hello-progress{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0;padding:13px var(--lesson-inset);border-bottom:1px solid #e0e9e0;color:#415e56;font-size:14px;font-weight:700}
-.hello-progress progress{grid-column:1/-1;width:100%;height:8px;appearance:none;border:0;border-radius:999px;overflow:hidden;background:#dce7df;accent-color:#365e64}
+.hello-character {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  padding: 0 8px;
+  border: 1px solid #cbd8cb;
+  border-radius: 9px;
+  background: repeating-linear-gradient(#fffdf7 0 21px, #e7ede1 21px 22px);
+  cursor: pointer;
+}
+.hello-character:hover { border-color: #84a493; }
+.hello-layout {
+  display: grid;
+  grid-template-columns: minmax(155px, 195px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: var(--lesson-inset);
+}
+.hello-steps, .hello-card { min-width: 0; border: 1px solid #d5dfd5; border-radius: 10px; }
+.hello-steps { display: block; padding: 10px; background: #edf2e8; }
+.hello-steps h3 { margin: 0 0 7px 3px; color: #213c35; font: 500 1.15rem Georgia, serif; }
+.hello-steps ol { display: grid; gap: 3px; list-style: none; padding: 0; margin: 0; }
+.hello-steps button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #213c35;
+  text-align: left;
+  font: 650 .85rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.hello-step-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e1ebdf;
+  color: var(--hello-green);
+  font-size: .72rem;
+}
+.hello-steps button:hover { border-color: #b8cbbd; background: #fffdf8; }
+.hello-steps button[aria-current="step"] { border-color: var(--hello-green); background: var(--hello-green); color: white; }
+.hello-steps button[aria-current="step"] .hello-step-index { color: white; background: #ffffff26; }
+.hello-progress{display:grid;gap:4px;min-width:104px;color:#415e56;font-size:.79rem;font-weight:700}
+.hello-progress progress{width:100%;height:6px;appearance:none;border:0;border-radius:999px;overflow:hidden;background:#dce7df;accent-color:var(--hello-green)}
 .hello-progress progress::-webkit-progress-bar{background:#dce7df}
-.hello-progress progress::-webkit-progress-value{background:#365e64;border-radius:999px}
-.hello-progress progress::-moz-progress-bar{background:#365e64;border-radius:999px}
+.hello-progress progress::-webkit-progress-value{background:var(--hello-green);border-radius:999px}
+.hello-progress progress::-moz-progress-bar{background:var(--hello-green);border-radius:999px}
 .hello-next{border:0;border-radius:7px;background:#365e64;color:white;padding:10px 14px;min-height:44px;cursor:pointer}
-details.hello-credit{margin:0 var(--lesson-inset);padding:12px 0;border-top:1px solid #e0e9e0}
-.hello-card{padding:var(--lesson-inset);scroll-margin-top:20px}
-.hello-activity-header>p,.hello-recording-label{margin:0 0 5px;color:#45665c;font-size:.72rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
-.hello-card h3{font-size:clamp(1.65rem,4vw,2.35rem);line-height:1.16;margin:0 0 16px}
+details.hello-credit{margin:0 var(--lesson-inset);padding:10px 0;border-top:1px solid #e0e9e0}
+details.hello-credit summary{cursor:pointer;font-weight:650}
+.hello-card{padding:clamp(12px,2.1vw,20px);scroll-margin-top:20px;background:#fffdf8}
+.hello-activity-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
+.hello-recording-label{margin:0 0 5px;color:#45665c;font-size:.72rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.hello-card h3{font-size:clamp(1.55rem,3.4vw,2.15rem);line-height:1.16;margin:0}
 .hello-card video{display:block;width:100%;max-height:380px;background:#243a3b;border-radius:7px}
 .hello-missing{padding:18px;background:#edf4ef;border:1px solid #d2e2d8;border-radius:10px;color:#405d54}
 .hello-recording{display:grid;align-content:center;padding:clamp(12px,2vw,18px);border-inline-start:3px solid #8ba99a}
 .hello-recording strong{font-size:1.08rem;color:#294d43}
 .hello-recording p{margin:4px 0 0;font-size:.9rem}
+.hello-card .hello-missing { margin: 0; background: #f5f7ef; padding: 11px 13px; border-color: #dae4d8; color: #465c55; }
+.hello-card .hello-recording-label { display: none; }
+.hello-context { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--hello-green); margin-top: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .hello-player{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
 .hello-player button,.hello-player select{border:1px solid #9db8ac;border-radius:7px;background:#fffefa;color:#304d54;padding:8px;min-height:44px;font:inherit}
 .hello-player button[aria-pressed=true]{background:#dcebe0}
 .hello-player button:disabled{cursor:default;opacity:.65}
-.hello-navigation{justify-content:space-between;margin:18px 0 0;padding-top:14px;border-top:1px solid #e4ebe5}
-.hello-navigation .hello-next{background:#365e64;color:white;padding-inline:15px}
+.hello-navigation{justify-content:space-between;margin:10px 0 0;padding-top:9px;border-top:1px solid #e4ebe5}
+.hello-navigation button{font-size:.85rem;font-weight:700;cursor:pointer}
+.hello-navigation .hello-next{background:var(--hello-green);border-color:var(--hello-green);color:white;padding-inline:11px}
+@media (max-width: 640px) {
+  .hello-layout { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .hello-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hello-steps button { height: 100%; min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .hello-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hello-cover .eyebrow { font-size: .67rem; }
+  .hello-cover p { font-size: .86rem; }
+}
 .optional-content{margin-top:16px}
 .optional-content>summary{cursor:pointer;color:#365e64;padding:10px 0;font-weight:700}
 `;

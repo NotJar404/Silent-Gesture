@@ -8,6 +8,7 @@ const guideModules = [
   'shoko-site-guide.mjs',
   'sign-library.mjs',
   'sign-examples.mjs',
+  'browse-vocabulary.mjs',
 ];
 
 await Promise.all(guideModules.map(file =>

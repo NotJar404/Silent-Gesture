@@ -836,6 +836,7 @@
 .connected-learn .cl-lead {
   display: block;
   margin: 0 0 12px;
+  overflow: clip;
   border-bottom: 1px solid #cddacc;
   background:
     linear-gradient(
@@ -847,11 +848,24 @@
     url(/assets/d3b4532cbc4021b5.png) center 53%/cover no-repeat #e7efe3;
 }
 .cl-lead-inner {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(8px, 3vw, 30px);
+  grid-template-columns: minmax(0, 1fr) clamp(128px, 19vw, 215px);
   padding: clamp(28px, 5.3vw, 67px) 0;
+}
+.cl-hero-character {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: -6px;
+  width: clamp(120px, 17vw, 192px);
+  pointer-events: none;
+}
+.cl-hero-character .sg-courtyard-sprite {
+  width: 100%;
+  mask-image: radial-gradient(ellipse 50% 66% at 51% 57%, #000 74%, transparent 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cl-hero-character .sg-courtyard-shoko { animation: cl-sticker 1.6s steps(1, end) 1; }
 }
 .cl-lead-copy h1 {
   font-size: clamp(2.25rem, 5.2vw, 4.3rem);
@@ -876,6 +890,8 @@
   position: relative;
 }
 @media (max-width: 530px) {
+  .cl-lead-inner { grid-template-columns: minmax(0, 1fr); }
+  .cl-hero-character { display: none; }
   .connected-learn .cl-lead {
     background-image:
       linear-gradient(
@@ -1034,9 +1050,10 @@
   flex-direction: column;
 }
 .connected-learn .cl-viewer .cl-viewer-note {
-  margin-top: auto !important;
-  padding-top: 16px;
+  margin-top: 12px !important;
 }
+.connected-learn .cl-viewer .cl-feedback:empty { margin: 0; min-height: 0; }
+.connected-learn .cl-viewer .cl-actions { align-items: center; }
 .cl-filter-tools {
   display: flex;
   align-items: center;
@@ -1262,8 +1279,6 @@
   .sg-tool-page .sg-sign-topics button { font-size: .82rem; padding: 6px 8px; }
 }
 
-.cl-lead-inner .sg-tool-sticker .sg-courtyard-shoko { animation: cl-sticker 1.6s steps(1, end) 1; }
-
 .connected-learn .cl-workspace > :is(.cl-catalog, .cl-viewer) { margin: 0; }
 @media (max-width: 760px) {
   .connected-learn .cl-workspace { gap: 12px; }
@@ -1359,3 +1374,84 @@
   .sg-entry-page .sg-entry-handshape img { width: 104px; }
   .sg-entry-page .sg-entry-handshape .sg-sign-controls { justify-content: center; }
 }
+
+.sg-entry-page .sg-word-study,
+.sg-entry-page .sg-study-examples { min-width: 0; }
+.sg-study-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sg-line);
+}
+.sg-study-heading small {
+  font-weight: 700;
+  color: var(--sg-green);
+}
+.sg-entry-page .sg-study-heading h2 {
+  margin-top: 5px;
+  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.sg-entry-page .sg-study-modes {
+  flex-wrap: wrap;
+  margin-block: 14px;
+}
+.sg-study-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(20px, 4vw, 34px) 12px;
+  border: 1px solid var(--sg-line);
+  border-radius: 12px;
+  text-align: center;
+  background: repeating-linear-gradient(#eef4ea 0 29px, #dfe9dc 29px 30px);
+}
+.sg-study-empty > span {
+  display: grid;
+  width: 42px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--sg-line);
+  border-radius: 50%;
+  background: #fffdf5;
+  color: var(--sg-green);
+  font-size: 1.5rem;
+}
+.sg-study-empty strong { font: 500 1.25rem var(--sg-serif); }
+.sg-entry-page .sg-study-examples .sg-sign-examples button {
+  display: grid;
+  grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.sg-study-index {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: .75rem;
+  font-weight: 700;
+  background: #e1ede0;
+  color: #244f43;
+}
+.sg-entry-page .sg-study-examples button[aria-pressed="true"] { background: #244f43; color: #fffdf5; }
+.connected-learn .cl-word-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #244f43;
+  border-radius: 7px;
+  background: #244f43;
+  color: #fffdf6;
+  font-size: .88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.connected-learn .cl-word-details:hover { background: #315f51; border-color: #315f51; }

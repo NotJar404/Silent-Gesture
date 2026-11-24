@@ -1497,3 +1497,17 @@ button.library-availability:focus-visible { outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) {
   .sg-notebook-replay { display: none; }
 }
+
+.sg-conversation-guide {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--sg-line);
+  border-radius: 10px;
+  background: #edf3eb;
+}
+.sg-conversation-guide p { margin: 8px 0 0; }
+.sg-conversation-guide ul { display: grid; gap: 6px; margin: 12px 0 0; padding-inline-start: 20px; }
+.sg-conversation-guide a { color: var(--sg-green); text-decoration: underline; text-underline-offset: 3px; }
+.sg-conversation-cue { margin: 12px 0; padding-inline-start: 12px; border-inline-start: 2px solid #9db8a6; }
+.sg-conversation-cue summary { cursor: pointer; color: var(--sg-green); }
+.sg-example-pages { align-items: center; margin-top: 16px; }

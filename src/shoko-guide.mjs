@@ -40,13 +40,13 @@ const characters = [
     [/\b(rescu\w*|sav\w*|help\w*|fell|fall)\b/, "Keisuke and Kazuki helped rescue Shoya after he fell."],
   ]],
   [/\b(takeuchi)\b/, "Mr. Takeuchi was my elementary school teacher after I transferred into Shoya’s class."],
-  [/\b(miyakos?|ishida (?:mom|mother)|shoyas (?:mom|mum|mother))\b/, "Miyako Ishida is Shoya’s mother. She runs a hair salon.", "miyako", [
+  [/\b(miyakos?|ishida (?:mom|mother)|shoyas? (?:mom|mum|mother))\b/, "Miyako Ishida is Shoya’s mother. She runs a hair salon.", "miyako", [
     [/\b(hearing aids?|paid|pay|cost)\b/, "Miyako took responsibility for what happened to my hearing aids after she learned about the bullying."],
     [/\b(work|job|salon|hair)\b/, "Miyako runs a hair salon."],
   ]],
   [/\b(maria|shoyas niece)\b/, "Maria is Shoya’s young niece. Her parents are his older sister and Pedro."],
   [/\b(pedro|shoyas brother in law)\b/, "Pedro is Maria’s father and Shoya’s brother-in-law."],
-  [/\b(shoyas (?:older )?sister)\b/, "Shoya’s older sister is Maria’s mother. The film leaves her unnamed."],
+  [/\b(shoyas? (?:older )?sister)\b/, "Shoya’s older sister is Maria’s mother. The film leaves her unnamed."],
   [/\b(shoko|shouko)s?\b/, "I’m Shoko Nishimiya. I’m Deaf, and I first met Shoya when I transferred into his elementary school class.", "wave"],
 ];
 
@@ -85,16 +85,17 @@ const replies = {
   friends: ["Miyoko Sahara made an effort to communicate with me in elementary school. Years later, we reconnected, and I also spent time with Shoya and his friends."],
   life: ["I grew up with my younger sister Yuzuru, my mother, and my grandmother. In elementary school, I used a notebook to talk with classmates. Years later, I reconnected with some of them, including Shoya and Miyoko."],
   unknownDetail: ["I don’t have that detail in my guide. I can tell you about my family, my school days, or what happened with Shoya."],
-  age: ["I’m around 17 when Shoya and I meet again in high school. The earlier part of my story takes place when we’re in sixth grade."],
+  unknownCharacterDetail: ["I don’t have that detail about them in my guide. I can share how I know them or what happened in my story."],
+  age: ["I was in elementary school when I first met Shoya, and in high school when we met again five years later. I don’t have an exact age listed in my guide."],
   grudge: ["What happened hurt me. When Shoya reached out again, I wanted to try being friends. Reconnecting took time, and the hurt was still part of what we had to work through."],
   film: ["A Silent Voice follows what happened after I transferred into Shoya’s class and how we reconnected years later. You can ask me about my family, a character, or a scene."],
-  identity: ["I’m Shoko Nishimiya, your guide to Silent Gesture. It’s nice to meet you!"],
+  identity: ["Hi, I’m Shoko Nishimiya, your guide here at Silent Gesture. I can help you find a sign or choose something to practice."],
   scope: ["I can help you find signs and example sentences, navigate lessons, and choose practice activities. You can also ask me about my story and the people in it."],
   greeting: ["Oh, hi! You can ask me about my family, people from A Silent Voice, or where to start on Silent Gesture."],
   thanks: ["You’re welcome! Come back whenever you want to practice."],
   sticker: ["Here’s a sticker for you!"],
   clarifyWhere: ["Which lesson, sticker, or place in the story do you mean?"],
-  other: ["I don’t have an answer for that question. Try rephrasing it or asking about a sign, a lesson, a practice activity, or a character."],
+  other: ["I don’t have that information in my guide. If you’d like, I can help you find a sign, choose a lesson, or talk about my story."],
 };
 
 const shoyaName = /\b(shoya|shouya|ishida)\b/;
@@ -110,7 +111,7 @@ const learningRules = [
   ["learningPath", /\b(what (?:should|can|do) i (?:learn|do) next|after first hello|learning path|what can i learn here|how (?:do|can) i use (?:this|the) (?:site|website))\b/],
   ["learningPath", /\b(first hello|(?:this|the) lesson)\b/, /\b(finished|completed|what (?:comes )?next)\b/],
   ["start", wantsToLearn, signing],
-  ["practice", site, /\b(practi[cs]e|attention|face to face|communication)\b/],
+  ["practice", site, /\b(attention|face to face|communication)\b/],
 ];
 
 const rules = [
@@ -182,8 +183,13 @@ function normalizeAddress(question) {
 }
 
 function stripAddress(normalized) {
-  return normalized.replace(/^(?:hi|hello|hey) (?:shoko |shouko )?(?=\S)/, "")
+  return normalized.replace(/^(?:hi|hello|hey) (?:(?:shoko|shouko) |(?=(?:can|could|do|did|are|what|who|how|where|why|tell|send|show|please)\b))/, "")
     .replace(/^(?:shoko|shouko) (?=(?:can|could|do|did|are|what|who|how|where|why|tell|send|show)\b)/, "");
+}
+
+function questionWording(text) {
+  return text.replace(/^(?:(?:please|pls) |(?:can|could|would) you (?:please )?(?:tell|show) me (?=(?:who|what|where|when|why|how)\b))/, "")
+    .replace(/^(where|how|what|when|why) (i|we|you) (can|could|should|do|did|would)\b/, "$1 $3 $2");
 }
 
 const selfReference = /\b(you|your|yourself|shokos?|shoukos?)\b/;
@@ -202,9 +208,10 @@ function personalReply(text) {
   if (self && nameQuestion && /\b(last|family|sur) ?name\b/.test(words)) return ['My family name is Nishimiya, and my given name is Shoko.'];
   if (self && /\b(are you (?:a )?(?:boy|girl)|your gender)\b/.test(words)) return ['I’m a girl. My name is Shoko Nishimiya.'];
 
-  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:mom|mum|mother)\b/.test(words)) return [characters[2][1]];
-  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:little |younger )?sister\b/.test(words)) return [characters[1][1]];
-  if (nameQuestion && /\b(?:name of (?:your|shokos)|(?:your|shokos)) (?:grandma|grandmother)\b/.test(words)) return [characters[3][1]];
+  const familyIdentity = nameQuestion || /\bwho (?:is|was)\b/.test(words);
+  if (familyIdentity && /\b(?:your|shokos) (?:mom|mum|mother)\b/.test(words)) return [characters[2][1]];
+  if (familyIdentity && /\b(?:your|shokos) (?:little |younger )?sister\b/.test(words)) return [characters[1][1]];
+  if (familyIdentity && /\b(?:your|shokos) (?:grandma|grandmother)\b/.test(words)) return [characters[3][1]];
   if (nameQuestion && /\b(?:you|your|yourself)\b/.test(words) && !named.length) return replies.identity;
   if (ageQuestion.test(words)) {
     if (self) return replies.age;
@@ -219,21 +226,40 @@ function personalReply(text) {
     if (named.some(([, , id]) => id === 'ueno') && myFeelings) return ['My relationship with Naoka was painful and complicated. I can talk about what happened between us, but I can’t say that all those feelings simply went away.'];
     return ['I don’t know exactly what they felt inside. I can tell you what happened between us.'];
   }
-  if (named.length && nameQuestion) return [named.map(([, answer]) => answer).join(' ')];
+  if (named.length && nameQuestion && /\b(?:nickname|call)\b/.test(words)) {
+    const detail = named.find(([, , id]) => id === 'nagatsuka')?.[3]?.find(([clue]) => clue.test(words));
+    if (detail && shoyaName.test(words)) return [detail[1]];
+  }
+  if (named.length && nameQuestion && /\b(your|shoyas?|shokos) (?:little |younger |older )?(?:mother|mom|mum|sister|grandmother|grandma|niece|brother in law)\b/.test(words)) {
+    const relatives = named.filter(([, , id]) => id !== 'wave' && id !== 'study');
+    if (relatives.length) return [relatives.map(([, answer]) => answer).join(' ')];
+  }
+  if (named.length === 1 && /\b(full|first|last|family|given|birth) name\b|\bsurname\b/.test(words)) return [named[0][1]];
   if (privateDetail.test(words) && (self || named.length)) return ['I don’t know that detail well enough to give you a reliable answer. You can ask about my family or how I know someone.'];
   if (personalQuestion.test(words) && (named.length || self)) {
     const detail = named.length === 1 && named[0][3]?.find(([clue]) => clue.test(words));
     if (detail) return [detail[1]];
-    return self ? replies.unknownDetail : ['I don’t know that detail about them well enough. I can tell you how I know them.'];
+    return self ? replies.unknownDetail : replies.unknownCharacterDetail;
   }
   return null;
 }
 
 const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|whats) your purpose|what (?:do you do|are you for|can i ask(?: you)?|can you (?:do|answer|explain|talk about|help(?: me)? with)|(?:kind of )?(?:questions|topics) (?:can i ask|can you (?:cover|answer))))(?: please)?$|\b(?:your scope|shokos scope|scope of (?:this|the) (?:chat|chatbot|assistant))\b/;
 
-export function replyToShoko(question, { legacy = false, location } = {}) {
+export function replyToShoko(question, context = {}) {
+  const questions = question.split(/\?\s*|\r?\n(?=\s*(?:[-*•]\s+|\d+[.)]\s+))/)
+    .map(part => part.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/, '').trim()).filter(Boolean);
+  if (questions.length < 2) return replyToQuestion(questions[0] ?? question, context);
+
+  const answers = questions.map(part => replyToQuestion(part, context));
+  if (answers.every(answer => answer === replies.other)) return replies.other;
+  const link = answers.find(answer => answer[2]);
+  return [answers.map(([answer], index) => `${index + 1}. ${answer}`).join('\n\n'), ...(link?.slice(1) ?? [])];
+}
+
+function replyToQuestion(question, { legacy = false, location, previousDestination } = {}) {
   const normalized = normalizeAddress(question);
-  const text = stripAddress(normalized);
+  const text = questionWording(stripAddress(normalized));
   if (/^(hi|hello|hey|how are you(?: doing)?|how is it going|hows your day|nice to meet you)(?: shoko)?$/.test(normalized)) return replies.greeting;
   if (/^(thanks|thank you|bye|goodbye)(?: shoko)?$/.test(text)) return replies.thanks;
   if (/^(?:(?:hi|hello|hey)(?: shoko)? )?(?:who are you|what is your name|whats your name|introduce yourself|are you (?:really )?shoko(?: nishimiya)?)$/.test(text)) return replies.identity;
@@ -251,7 +277,7 @@ export function replyToShoko(question, { legacy = false, location } = {}) {
   const learningTopic = findTopic(learningRules, text);
   if (learningTopic === "learnLikeShoya") return replies[learningTopic];
   if (!legacy) {
-    const websiteAnswer = findSiteReply(text, location);
+    const websiteAnswer = findSiteReply(text, location, previousDestination);
     if (websiteAnswer) return websiteAnswer;
   }
   if (learningTopic) return replies[learningTopic];
@@ -275,12 +301,15 @@ export function replyToShoko(question, { legacy = false, location } = {}) {
   if (topic && topic !== "film") return replies[topic];
 
   if (/^(?:your )?family$/.test(text)) return replies.family;
-  const aboutPeople = /\b(who (?:is|was|are|were)|familiar with|know|remember|meet|met|tell me about|(?:what|how) about|how (?:is|was)|relationship with|feel about|name|called)\b/;
-  if (people.length && (text.split(" ").length <= 3 || aboutPeople.test(text))) {
+  const profile = text.replace(/^(?:(?:can you )?tell me about|(?:what|how) about|who (?:is|was|are|were)|how (?:is|was)|(?:do you (?:know|remember)|are you familiar with)(?: who)?|what do you know about|how do you feel about|(?:how|when|where) did you meet)\s+/, '')
+    .replace(/\s+(?:is|was|please)$/, '');
+  const remainder = people.reduce((rest, [name]) => rest.replace(name, ' '), profile)
+    .replace(/\b(?:and|in a silent voice|in the (?:film|movie|story)|nishimiya|ishida|sensei|mr)\b/g, '').trim();
+  if (people.length && !remainder) {
     return [people.map(([, answer]) => answer).join(" ")];
   }
 
-  return topic ? replies[topic] : replies.other;
+  return topic ? replies[topic] : people.length ? replies.unknownCharacterDetail : replies.other;
 }
 
 const shoyaSheet = "e8feacc140288a0b.png";
@@ -401,7 +430,7 @@ function requestedSticker(text) {
 }
 
 const topicStickers = [
-  [[replies.other, replies.clarifyWhere, replies.unknownDetail], ["question", "unsure"]],
+  [[replies.other, replies.clarifyWhere, replies.unknownDetail, replies.unknownCharacterDetail], ["question", "unsure"]],
   [[replies.greeting, replies.identity, replies.scope], ["wave", "welcome", "mashiba"]],
   [[replies.thanks, replies.quiz, replies.learningPath], ["nagatsuka", "cheer", "smile"]],
   [[replies.practice, replies.friends, replies.daily], ["sahara", "sahara-alt", "wave"]],
@@ -529,6 +558,12 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
   const input = form.querySelector("input");
   const send = form.querySelector('button[type="submit"]');
   const clear = panel.querySelector(".chat-clear");
+  const settings = panel.querySelector(".chat-settings");
+  const suggestions = panel.querySelector(".chat-suggestions");
+  const confirmation = panel.querySelector(".chat-clear-confirmation");
+  const cancelClear = panel.querySelector(".chat-clear-cancel");
+  const confirmClear = panel.querySelector(".chat-clear-accept");
+  const chatMenus = [suggestions, settings];
   const exchanges = document.createElement("div");
   thread.append(exchanges);
   let history = loadChatHistory();
@@ -566,6 +601,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
   }
 
   function toggle(open) {
+    if (!open) chatMenus.forEach(menu => { menu.open = false; });
     panel.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
     if (open) thread.scrollTop = thread.scrollHeight;
@@ -582,7 +618,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
       return continued;
     }
 
-    const context = { legacy, location: window.location };
+    const context = { legacy, location: window.location, previousDestination: history.at(-1)?.section };
     let reply = replyToShoko(question, context);
     let text = stripAddress(normalizeAddress(question));
     if (reply === replies.other && /\b(?:him|her)\b/.test(text)) {
@@ -645,7 +681,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     if (outside) {
       response.classList.add("chat-outside");
       const status = document.createElement("strong");
-      status.textContent = "Try rephrasing";
+      status.textContent = "Information unavailable";
       message.append(status, " ");
     }
     message.append(outside ? replies.other[0] : answer);
@@ -704,7 +740,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
       if (latest) selectSticker(animation, !reducedMotion?.matches);
     });
     if (pendingReply) renderTyping();
-    clear.hidden = !history.length && !pendingReply;
+    clear.disabled = !history.length && !pendingReply;
     thread.scrollTop = thread.scrollHeight;
   }
 
@@ -712,7 +748,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     if (pendingReply) return false;
     pendingReply = { question };
     send.disabled = true;
-    clear.hidden = false;
+    clear.disabled = false;
     selectSticker(undefined, false);
     renderTyping();
     pendingReply.timer = setTimeout(() => {
@@ -733,7 +769,7 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     }
     saveChatHistory(history);
     const animation = renderTurn(turn, true);
-    clear.hidden = false;
+    clear.disabled = false;
     thread.scrollTop = thread.scrollHeight;
     selectSticker(animation, !reducedMotion?.matches);
   }
@@ -748,7 +784,27 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     history = loadChatHistory();
     renderHistory();
   });
+  function showClearConfirmation(show) {
+    clear.hidden = show;
+    confirmation.hidden = !show;
+  }
+
   clear.addEventListener("click", () => {
+    suggestions.open = false;
+    showClearConfirmation(true);
+    cancelClear.focus();
+  });
+  cancelClear.addEventListener("click", () => {
+    showClearConfirmation(false);
+    clear.focus();
+  });
+  settings.addEventListener("toggle", () => {
+    if (!settings.open) {
+      suggestions.open = false;
+      showClearConfirmation(false);
+    }
+  });
+  confirmClear.addEventListener("click", () => {
     if (pendingReply) {
       clearTimeout(pendingReply.timer);
       pendingReply = undefined;
@@ -756,18 +812,51 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
     }
     history = [];
     saveChatHistory(history);
+    settings.open = false;
+    showClearConfirmation(false);
     renderHistory();
     input.focus();
+  });
+  suggestions.querySelector("summary").addEventListener("click", () => showClearConfirmation(false));
+  document.addEventListener("pointerdown", event => {
+    chatMenus.forEach(menu => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
   });
   launcher.addEventListener("click", () => toggle(panel.hidden));
   close.addEventListener("click", () => toggle(false));
   panel.addEventListener("keydown", event => {
-    if (event.key === "Escape") toggle(false);
+    if (event.key !== "Escape") return;
+    const menu = chatMenus.find(candidate => candidate.open);
+    if (menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    } else toggle(false);
   });
-  panel.querySelectorAll("[data-guide]").forEach(button => {
+  const prompts = [...suggestions.querySelectorAll("[data-guide]")];
+  if (prompts.length > 2) {
+    const choices = suggestions.querySelector(".chat-choices");
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "chat-suggestions-more";
+    more.textContent = "More";
+    more.setAttribute("aria-label", "Show more suggestions");
+    choices.append(more);
+    let first = 0;
+    const showPair = () => prompts.forEach((button, index) => {
+      button.hidden = index < first || index >= first + 2;
+    });
+    showPair();
+    more.addEventListener("click", () => {
+      first = first + 2 < prompts.length ? first + 2 : 0;
+      showPair();
+    });
+  }
+  prompts.forEach(button => {
     button.addEventListener("click", () => {
       if (!ask(button.textContent.trim())) return;
-      button.closest("details").open = false;
+      suggestions.open = false;
+      settings.open = false;
       thread.scrollTop = thread.scrollHeight;
       input.focus();
     });

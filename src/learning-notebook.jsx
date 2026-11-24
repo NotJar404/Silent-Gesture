@@ -3,18 +3,16 @@ import { createRoot } from "react-dom/client";
 import { Clip } from "./first-hello.jsx";
 import { TopicPractice } from "./topic-practice.jsx";
 import { hasReviewedRecording } from "./sign-library.mjs";
-import { catalog as entries, meanings, topicLabel } from "./sign-examples.mjs";
+import { browseTopics, catalog as entries, entriesForBrowseTopic, meanings, topicLabel } from "./sign-examples.mjs";
 const labels = { All: "All words", ...Object.fromEntries(entries.map((entry) => [entry.topic, topicLabel(entry.topic)])) };
+const pageSize = 5;
 export function mountLearningNotebook(original) {
   const vocabulary = entries.filter((entry) => entry.topic !== "Numbers");
-  const topicGroups = [
-    { id: "conversation", label: "Conversation", icon: "\u{1F4AC}", topics: ["Greetings", "People", "Feelings", "Needs"] },
-    { id: "daily-life", label: "Daily life", icon: "\u{1F3EB}", topics: ["School", "Food", "Baby & Care"] },
-    { id: "time-routines", label: "Time & Routines", icon: "\u{1F552}", topics: ["Time", "Everyday"] },
-    { id: "Animals", label: "Animals", icon: "\u{1F43E}", topics: ["Animals"] },
-    { id: "Holidays", label: "Holidays", icon: "\u{1F389}", topics: ["Holidays"] }
-  ];
-  const animalIcons = { cat: "\u{1F431}", dog: "\u{1F436}", bird: "\u{1F426}", fish: "\u{1F41F}" };
+  const topicGroups = browseTopics;
+  const animalIcons = {
+    cat: "🐱", dog: "🐶", bird: "🐦", fish: "🐟", rabbit: "🐰",
+    chicken: "🐔", duck: "🦆", cow: "🐮", horse: "🐴", goat: "🐐"
+  };
   if (!original || original.previousElementSibling?.id === "connected-learn") return;
   original.hidden = true;
   const main = document.createElement("main");
@@ -22,7 +20,7 @@ export function mountLearningNotebook(original) {
   main.id = "connected-learn";
   original.before(main);
   original.inert = true;
-  main.innerHTML = '<div class="cl-lead"><div class="cl-lead-inner"><div class="cl-lead-copy"><span class="cl-kicker">Learn sign language</span><h1>Your learning notebook.</h1><p>Start with a first conversation, explore everyday signs, and save words to practice later.</p><div class="cl-lead-actions"><button type="button" class="cl-primary" data-open-learn="lessons">Open First Hello</button><button type="button" class="cl-small" data-open-learn="library">Browse vocabulary</button></div></div><div class="sg-tool-sticker" aria-hidden="true"><span class="sg-courtyard-sprite sg-courtyard-shoko"></span></div></div></div><div class="cl-tabs" role="tablist" aria-label="Learning notebook"><button role="tab" data-tab="lessons">Lessons</button><button role="tab" data-tab="library">Sign library</button><button role="tab" data-tab="saved">Saved words <span id="cl-count">0</span></button><button role="tab" data-tab="reference">Reference</button></div><div id="cl-panel" role="tabpanel"></div><p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>';
+  main.innerHTML = '<div class="cl-lead"><div class="cl-lead-inner"><div class="cl-lead-copy"><span class="cl-kicker">Learn sign language</span><h1>Your learning notebook.</h1><p>Start with a first conversation, explore everyday signs, and save words to practice later.</p><div class="cl-lead-actions"><button type="button" class="cl-primary" data-open-learn="lessons">Open First Hello</button><button type="button" class="cl-small" data-open-learn="library">Browse vocabulary</button></div></div><div class="cl-hero-character" aria-hidden="true"><span class="sg-courtyard-sprite sg-courtyard-shoko"></span></div></div></div><div class="cl-tabs" role="tablist" aria-label="Learning notebook"><button role="tab" data-tab="lessons">Lessons</button><button role="tab" data-tab="library">Sign library</button><button role="tab" data-tab="saved">Saved words <span id="cl-count">0</span></button><button role="tab" data-tab="reference">Reference</button></div><div id="cl-panel" role="tabpanel"></div><p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>';
   const $ = (s) => main.querySelector(s);
   let topic = "All", selected = entries[0], query = "", page = 0, tab = "library", savedPage = 0;
   const saved = /* @__PURE__ */ new Set();
@@ -110,7 +108,7 @@ export function mountLearningNotebook(original) {
     clearMedia();
     const viewer = $("#cl-viewer");
     viewer.classList.remove("swap");
-    viewer.innerHTML = '<div class="cl-viewer-head"><div><span class="cl-kicker"></span><h2 id="cl-viewer-title" tabindex="-1"></h2></div><button id="cl-save" class="cl-small cl-save"></button></div><div id="cl-stage"></div><div class="cl-content"><p id="cl-viewer-description"></p><div class="cl-actions"><a class="cl-primary" id="cl-open-word">Word details</a><button class="cl-small" id="cl-practice" hidden>Practice this topic</button><button class="cl-small" id="cl-next-sign">Next word</button></div><div id="cl-feedback" class="cl-feedback" role="status"></div><p class="cl-viewer-note">Language label and credits will accompany the reviewed recording.</p></div>';
+    viewer.innerHTML = '<div class="cl-viewer-head"><div><span class="cl-kicker"></span><h2 id="cl-viewer-title" tabindex="-1"></h2></div><button id="cl-save" class="cl-small cl-save"></button></div><div id="cl-stage"></div><div class="cl-content"><p id="cl-viewer-description"></p><div class="cl-actions"><a class="cl-word-details" id="cl-open-word"><span>Word details</span><span aria-hidden="true">→</span></a><button class="cl-small" id="cl-practice" hidden>Practice this topic</button><button class="cl-small" id="cl-next-sign">Next word</button></div><div id="cl-feedback" class="cl-feedback" role="status"></div><p class="cl-viewer-note">Language label and credits will accompany the reviewed recording.</p></div>';
     viewer.querySelector(".cl-kicker").textContent = labels[selected.topic];
     $("#cl-viewer-title").textContent = selected.word;
     $("#cl-stage").innerHTML = '<div class="cl-screen"><strong>Recording coming soon</strong><p>Your group\u2019s sign video will appear here.</p></div>';
@@ -132,7 +130,7 @@ export function mountLearningNotebook(original) {
     }
     $("#cl-save").onclick = save;
     const practice = $("#cl-practice");
-    const recordings = entries.filter((entry) => topicsFor(topic === "All" ? selected.topic : topic).includes(entry.topic) && hasReviewedRecording(entry));
+    const recordings = wordsFor(topic === "All" ? selected.topic : topic).filter(hasReviewedRecording);
     practice.hidden = recordings.length === 0;
     practice.onclick = () => {
       mountMedia(<div className="cl-clip"><TopicPractice topic recordings={recordings} /></div>);
@@ -147,21 +145,22 @@ export function mountLearningNotebook(original) {
     updateSave();
     requestAnimationFrame(() => viewer.classList.add("swap"));
   }
-  function topicsFor(filter) {
-    return topicGroups.find((group) => group.id === filter)?.topics ?? [filter];
+  function wordsFor(filter) {
+    if (filter === "All") return vocabulary;
+    const group = topicGroups.find(item => item.id === filter);
+    return group ? entriesForBrowseTopic(group) : vocabulary.filter(entry => entry.topic === filter);
   }
   function matchingWords() {
     const term = query.trim().toLowerCase();
-    const topics = topicsFor(topic);
-    return vocabulary.filter((entry) => (topic === "All" || topics.includes(entry.topic)) && entry.word.toLowerCase().includes(term));
+    return wordsFor(topic).filter(entry => entry.word.toLowerCase().includes(term));
   }
   function renderList() {
     const list = $("#cl-list");
     if (!list) return;
     const found = matchingWords();
-    const total = Math.max(1, Math.ceil(found.length / 6));
+    const total = Math.max(1, Math.ceil(found.length / pageSize));
     page = Math.min(page, total - 1);
-    list.replaceChildren(...found.slice(page * 6, page * 6 + 6).map((e) => {
+    list.replaceChildren(...found.slice(page * pageSize, (page + 1) * pageSize).map((e) => {
       const b = document.createElement("button");
       b.className = "cl-word";
       b.dataset.id = e.id;
@@ -212,7 +211,7 @@ export function mountLearningNotebook(original) {
       const title = document.createElement("strong");
       title.textContent = group.label;
       const count = document.createElement("small");
-      count.textContent = vocabulary.filter((entry) => group.topics.includes(entry.topic)).length + " words";
+      count.textContent = entriesForBrowseTopic(group).length + " words";
       button.append(icon, title, count);
       button.onclick = () => setTopic(group.id);
       $(".cl-topic-groups").append(button);
@@ -220,12 +219,12 @@ export function mountLearningNotebook(original) {
     const filters = $(".cl-topic-filters");
     if (activeGroup?.topics.length > 1) {
       filters.hidden = false;
-      for (const key of [activeGroup.id, ...activeGroup.topics]) {
+      for (const key of activeGroup.topics) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "cl-small";
         button.dataset.filter = key;
-        button.textContent = key === activeGroup.id ? "All in " + activeGroup.label.toLowerCase() : labels[key];
+        button.textContent = labels[key];
         button.setAttribute("aria-pressed", String(key === topic));
         button.onclick = () => setTopic(key, true);
         filters.append(button);
@@ -241,6 +240,13 @@ export function mountLearningNotebook(original) {
       [...main.querySelectorAll(control)].find((button) => (fromFilter ? button.dataset.filter : button.dataset.topic) === key)?.focus({ preventScroll: true });
     }
     $("#cl-catalog-title").textContent = labels[topic] ?? activeGroup?.label;
+    if (activeGroup) {
+      const examplesLink = document.createElement("a");
+      examplesLink.className = "cl-back";
+      examplesLink.href = "/sentences?" + new URLSearchParams({ topic });
+      examplesLink.textContent = "Browse sentence examples →";
+      $("#cl-catalog-title").after(examplesLink);
+    }
     $("#cl-search").value = query;
     $("#cl-search").oninput = (e) => {
       query = e.target.value;
@@ -249,7 +255,7 @@ export function mountLearningNotebook(original) {
     };
     function turnVocabularyPage(change) {
       page += change;
-      const firstOnPage = matchingWords()[page * 6];
+      const firstOnPage = matchingWords()[page * pageSize];
       if (firstOnPage) selectSign(firstOnPage);
       else renderList();
       if (document.activeElement?.disabled) $("#cl-page").focus();
@@ -261,12 +267,12 @@ export function mountLearningNotebook(original) {
   }
   function savedView(removedWord = "") {
     const words = [...saved].reverse().map((id) => entries.find((entry) => entry.id === id)).filter(Boolean);
-    const totalPages = Math.max(1, Math.ceil(words.length / 6));
+    const totalPages = Math.max(1, Math.ceil(words.length / pageSize));
     savedPage = Math.min(savedPage, totalPages - 1);
     $("#cl-panel").innerHTML = '<section aria-labelledby="cl-saved-title"><div class="cl-saved-heading"><div><h2 id="cl-saved-title" tabindex="-1">Saved words</h2><p id="cl-saved-total"></p></div><span class="cl-saved-sticker" aria-hidden="true"></span></div><div class="cl-saved-grid"></div><div class="cl-pager cl-saved-pager"><button type="button" class="cl-small" id="cl-saved-prev">Previous</button><span id="cl-saved-page"></span><button type="button" class="cl-small" id="cl-saved-next">Next</button></div><span class="cl-saved-announcement" role="status"></span></section>';
     $("#cl-saved-total").textContent = words.length + " " + (words.length === 1 ? "word" : "words") + " saved for review";
     const list = $(".cl-saved-grid");
-    words.slice(savedPage * 6, savedPage * 6 + 6).forEach((entry, index) => {
+    words.slice(savedPage * pageSize, (savedPage + 1) * pageSize).forEach((entry, index) => {
       const card = document.createElement("article");
       card.className = "cl-saved-card";
       card.dataset.topic = entry.topic;
@@ -288,7 +294,7 @@ export function mountLearningNotebook(original) {
         }
         topic = entry.topic;
         query = "";
-        page = Math.floor(entries.filter((word) => word.topic === topic).findIndex((word) => word.id === entry.id) / 6);
+        page = Math.floor(matchingWords().findIndex(word => word.id === entry.id) / pageSize);
         selected = entry;
         setTab("library");
         $("#cl-viewer-title").focus();
@@ -424,7 +430,7 @@ export function mountLearningNotebook(original) {
   const initialMatches = matchingWords();
   const selectedIndex = initialMatches.findIndex(entry => entry.id === params.get("selected"));
   selected = initialMatches[Math.max(0, selectedIndex)] ?? entries[0];
-  page = Math.floor(Math.max(0, selectedIndex) / 6);
+  page = Math.floor(Math.max(0, selectedIndex) / pageSize);
   const anchor = location.hash.slice(1);
   if (lessonIds.includes(anchor) || anchor.startsWith("hello-")) {
     setTab("lessons");

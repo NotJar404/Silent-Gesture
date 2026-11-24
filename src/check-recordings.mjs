@@ -1,7 +1,14 @@
 import { stat } from 'node:fs/promises';
 import { firstHelloClips, hasReviewedRecording, numberSigns, signs } from './sign-library.mjs';
+import { catalog, examplesFor } from './sign-examples.mjs';
 
-const entries = [...signs, ...numberSigns, firstHelloClips.at(-1)];
+const entries = [...signs, ...numberSigns, firstHelloClips.at(-1), ...catalog];
+for (const entry of catalog) {
+  for (const sentence of examplesFor(entry)) {
+    const recording = entry.sentenceRecordings?.[sentence];
+    if (recording) entries.push({ ...recording, id: `${entry.id}: ${sentence}` });
+  }
+}
 for (const entry of entries) {
   if (entry.reviewed !== true) continue;
   if (!hasReviewedRecording(entry)) {
