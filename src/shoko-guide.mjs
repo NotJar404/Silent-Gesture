@@ -1,4 +1,4 @@
-import { findSiteReply, isSiteDestination, normalizeQuestion as normalize } from './shoko-site-guide.mjs';
+import { asksForSign, findSiteReply, isSiteDestination, normalizeQuestion as normalize } from './shoko-site-guide.mjs';
 
 // Story replies follow the film. Character reference: https://koenokatachi-movie.com/character/
 const characters = [
@@ -249,15 +249,31 @@ const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|
 export function replyToShoko(question, context = {}) {
   const questions = question.split(/\?\s*|\r?\n(?=\s*(?:[-*•]\s+|\d+[.)]\s+))/)
     .map(part => part.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/, '').trim()).filter(Boolean);
-  if (questions.length < 2) return replyToQuestion(questions[0] ?? question, context);
+  if (questions.length < 2) return replyInContext(questions[0] ?? question, context);
 
-  const answers = questions.map(part => replyToQuestion(part, context));
+  const answers = questions.map(part => replyInContext(part, context));
   if (answers.every(answer => answer === replies.other)) return replies.other;
   const link = answers.find(answer => answer[2]);
   return [answers.map(([answer], index) => `${index + 1}. ${answer}`).join('\n\n'), ...(link?.slice(1) ?? [])];
 }
 
-function replyToQuestion(question, { legacy = false, location, previousDestination } = {}) {
+function replyInContext(question, context) {
+  const history = context.history ?? [];
+  const previousTurn = history.slice(-3).findLast(turn => !turn.outside);
+  const replyContext = { ...context, previousTurn, previousDestination: previousTurn?.section ?? context.previousDestination };
+  const answer = replyToQuestion(question, replyContext);
+  if (answer !== replies.other) return answer;
+
+  const text = normalizeAddress(question);
+  const pronoun = /\b(?:she|he|him|her)\b/;
+  const character = pronoun.test(text) && previousCharacter(history);
+  if (!character || characters.some(([name]) => name.test(text))) return answer;
+  const resolved = text.replace(/\bher (?=name|age|hobb\w*|mother|sister|family|school|job)\b/g, `${character}s `)
+    .replace(/\b(?:she|he|him|her)\b/g, character);
+  return replyToQuestion(resolved, replyContext);
+}
+
+function replyToQuestion(question, { legacy = false, location, previousDestination, previousTurn } = {}) {
   const normalized = normalizeAddress(question);
   const text = questionWording(stripAddress(normalized));
   if (/^(hi|hello|hey|how are you(?: doing)?|how is it going|hows your day|nice to meet you)(?: shoko)?$/.test(normalized)) return replies.greeting;
@@ -268,7 +284,7 @@ function replyToQuestion(question, { legacy = false, location, previousDestinati
   if (whereFollowUp.test(text)) return replies.clarifyWhere;
 
   // A sign lookup should keep its website meaning, even for words such as “age”.
-  const signLookup = /\b(sign for|how (?:do|can) i sign|in asl|in sign language|sign library|example sentence)\b/.test(text);
+  const signLookup = asksForSign(text) || /\b(sign library|example sentence)\b/.test(text);
   if (!signLookup) {
     const personal = personalReply(text);
     if (personal) return personal;
@@ -277,7 +293,7 @@ function replyToQuestion(question, { legacy = false, location, previousDestinati
   const learningTopic = findTopic(learningRules, text);
   if (learningTopic === "learnLikeShoya") return replies[learningTopic];
   if (!legacy) {
-    const websiteAnswer = findSiteReply(text, location, previousDestination);
+    const websiteAnswer = findSiteReply(text, location, previousDestination, previousTurn);
     if (websiteAnswer) return websiteAnswer;
   }
   if (learningTopic) return replies[learningTopic];
@@ -618,16 +634,8 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
       return continued;
     }
 
-    const context = { legacy, location: window.location, previousDestination: history.at(-1)?.section };
-    let reply = replyToShoko(question, context);
-    let text = stripAddress(normalizeAddress(question));
-    if (reply === replies.other && /\b(?:him|her)\b/.test(text)) {
-      const name = previousCharacter(history);
-      if (name) {
-        text = text.replace(/\b(?:him|her)\b/g, name);
-        reply = replyToShoko(text, context);
-      }
-    }
+    const reply = replyToShoko(question, { legacy, location: window.location, history });
+    const text = stripAddress(normalizeAddress(question));
     let [answer, label, section] = reply;
     if (legacy && (section === "first-hello" || section === "hello-quiz")) {
       [answer, label, section] = answer === replies.video[0]

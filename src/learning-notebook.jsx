@@ -6,6 +6,13 @@ import { hasReviewedRecording } from "./sign-library.mjs";
 import { browseTopics, catalog as entries, entriesForBrowseTopic, meanings, topicLabel } from "./sign-examples.mjs";
 const labels = { All: "All words", ...Object.fromEntries(entries.map((entry) => [entry.topic, topicLabel(entry.topic)])) };
 const pageSize = 5;
+// Each guide occupies one column of the shared four-frame sprite sheet.
+const courtyardGuides = [
+  { name: "Shoko", title: "Get attention", tip: "Wave gently where the other person can see you. Wait until they’re looking before you sign." },
+  { name: "Tomohiro", title: "Check the language", badge: "FSL & ASL", tip: "Filipino Sign Language (FSL) and American Sign Language (ASL) are distinct languages. Check the language label on a demonstration before you practice it." },
+  { name: "Yuzuru", title: "Watch for clues", badge: "Visual cues", tip: "Watch the signer’s face and body along with their hands. A familiar sign and the situation can help you follow the exchange." },
+  { name: "Shoya", title: "Recall a sign", tip: "Pick one sign you’ve learned. Try it from memory, then compare it with the demonstration." },
+];
 export function mountLearningNotebook(original) {
   const vocabulary = entries.filter((entry) => entry.topic !== "Numbers");
   const topicGroups = browseTopics;
@@ -20,7 +27,38 @@ export function mountLearningNotebook(original) {
   main.id = "connected-learn";
   original.before(main);
   original.inert = true;
-  main.innerHTML = '<div class="cl-lead"><div class="cl-lead-inner"><div class="cl-lead-copy"><span class="cl-kicker">Learn sign language</span><h1>Your learning notebook.</h1><p>Start with a first conversation, explore everyday signs, and save words to practice later.</p><div class="cl-lead-actions"><button type="button" class="cl-primary" data-open-learn="lessons">Open First Hello</button><button type="button" class="cl-small" data-open-learn="library">Browse vocabulary</button></div></div><div class="cl-hero-character" aria-hidden="true"><span class="sg-courtyard-sprite sg-courtyard-shoko"></span></div></div></div><div class="cl-tabs" role="tablist" aria-label="Learning notebook"><button role="tab" data-tab="lessons">Lessons</button><button role="tab" data-tab="library">Sign library</button><button role="tab" data-tab="saved">Saved words <span id="cl-count">0</span></button><button role="tab" data-tab="reference">Reference</button></div><div id="cl-panel" role="tabpanel"></div><p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>';
+  main.innerHTML = `
+    <div class="cl-lead">
+      <div class="cl-lead-inner">
+        <div class="cl-lead-copy">
+          <h1>Sign language for everyday conversations</h1>
+          <div class="cl-lead-actions">
+            <button type="button" class="cl-primary" data-open-learn="lessons">Open First Hello</button>
+          </div>
+        </div>
+        <div class="cl-courtyard-guides" role="group" aria-label="Courtyard learning tips">
+          ${courtyardGuides.map(({ name, title, badge = title }, index) => `<button type="button" class="cl-courtyard-guide"
+            aria-label="${badge} with ${name}" aria-pressed="${index === 0}" aria-controls="cl-courtyard-note">
+            <span class="cl-guide-figure" aria-hidden="true">
+              <span class="cl-guide-portrait" style="--guide-column:${index * 100 / 3}%"></span>
+              <span class="cl-guide-badge">${badge}</span>
+            </span>
+          </button>`).join("")}
+        </div>
+        <aside id="cl-courtyard-note" aria-label="Courtyard tip" aria-live="polite" aria-atomic="true">
+          <strong>${courtyardGuides[0].name} · ${courtyardGuides[0].title}</strong>
+          <p>${courtyardGuides[0].tip}</p>
+        </aside>
+      </div>
+    </div>
+    <div class="cl-tabs" role="tablist" aria-label="Learning notebook">
+      <button role="tab" data-tab="lessons">Lessons</button>
+      <button role="tab" data-tab="library">Sign library</button>
+      <button role="tab" data-tab="saved">Saved words <span id="cl-count">0</span></button>
+      <button role="tab" data-tab="reference">Reference</button>
+    </div>
+    <div id="cl-panel" role="tabpanel"></div>
+    <p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>`;
   const $ = (s) => main.querySelector(s);
   let topic = "All", selected = entries[0], query = "", page = 0, tab = "library", savedPage = 0;
   const saved = /* @__PURE__ */ new Set();
@@ -380,9 +418,10 @@ export function mountLearningNotebook(original) {
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;
     const id = link.getAttribute("href").slice(1);
-    if (referenceIds.includes(id)) {
+    if (referenceIds.includes(id) || lessonIds.includes(id)) {
       event.preventDefault();
-      setTab("reference");
+      const destination = referenceIds.includes(id) ? "reference" : "lessons";
+      if (tab !== destination) setTab(destination);
       document.getElementById(id)?.scrollIntoView();
       return;
     }
@@ -423,6 +462,86 @@ export function mountLearningNotebook(original) {
       target?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     };
   });
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const guideButtons = [...main.querySelectorAll(".cl-courtyard-guide")];
+  const courtyardNote = $("#cl-courtyard-note");
+  let selectedGuide = 0;
+  let courtyardInteracted = false;
+  const guideMotions = guideButtons.map((button, index) => {
+    const figure = button.querySelector(".cl-guide-figure");
+    const portrait = button.querySelector(".cl-guide-portrait");
+    let poseAnimation, walkAnimation;
+    let previewing = false;
+    function playGuide(frames, duration) {
+      poseAnimation?.cancel();
+      const position = frame => `${frame * 100 / 3}%`;
+      const lastPosition = position(frames.at(-1));
+      portrait.style.backgroundPositionY = lastPosition;
+      if (reducedMotion.matches) return Promise.resolve(true);
+      const poses = frames.map((frame, step) => ({
+        backgroundPositionY: position(frame), offset: step / frames.length, easing: "step-end",
+      }));
+      poses.push({ backgroundPositionY: lastPosition, offset: 1 });
+      poseAnimation = portrait.animate(poses, { duration });
+      return poseAnimation.finished.then(() => true, () => false);
+    }
+    function previewGuide() {
+      if (previewing) return;
+      courtyardInteracted = true;
+      previewing = true;
+      walkAnimation?.cancel();
+      playGuide([0, 2, 3], 720);
+    }
+    function endPreview() {
+      if (!previewing || selectedGuide === index || button.matches(":hover,:focus-visible")) return;
+      turnAway();
+    }
+    function turnAway() {
+      previewing = false;
+      walkAnimation?.cancel();
+      playGuide([3, 2, 0], 510);
+    }
+    button.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch") previewGuide();
+    });
+    button.addEventListener("pointerleave", endPreview);
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible")) previewGuide();
+    });
+    button.addEventListener("blur", endPreview);
+    button.addEventListener("click", () => {
+      if (selectedGuide !== index) {
+        const { name, title, tip } = courtyardGuides[index];
+        guideButtons[selectedGuide].setAttribute("aria-pressed", "false");
+        guideMotions[selectedGuide].turnAway();
+        selectedGuide = index;
+        button.setAttribute("aria-pressed", "true");
+        courtyardNote.querySelector("strong").textContent = `${name} · ${title}`;
+        courtyardNote.querySelector("p").textContent = tip;
+      }
+      previewGuide();
+    });
+    async function walkIn() {
+      previewing = false;
+      walkAnimation?.cancel();
+      const walked = playGuide([0, 1, 0, 1, 0, 1, 0], 1390);
+      if (!reducedMotion.matches) {
+        walkAnimation = figure.animate([
+          { transform: "translateY(19px) scale(1.06)" },
+          { transform: "translateY(0) scale(1)" },
+        ], { duration: 1320 + index * 55, easing: "ease-out" });
+      }
+      if (await walked && selectedGuide === index) previewGuide();
+    }
+    return { walkIn, turnAway, previewGuide };
+  });
+  const courtyardArtwork = new Image();
+  courtyardArtwork.src = "/assets/learn-walk-guides.webp";
+  courtyardArtwork.decode().then(() => {
+    if (courtyardInteracted) return;
+    if (location.hash) guideMotions[0].previewGuide();
+    else guideMotions.forEach(guide => guide.walkIn());
+  }).catch(() => {});
   const params = new URLSearchParams(location.search);
   const requestedTopic = params.get("topic");
   if (vocabulary.some((entry) => entry.topic === requestedTopic) || topicGroups.some(group => group.id === requestedTopic)) topic = requestedTopic;

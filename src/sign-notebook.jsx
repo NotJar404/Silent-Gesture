@@ -24,15 +24,8 @@ function exampleList(entries, query) {
   return ordered.filter(({ sentence }, index) => ordered.findIndex(item => item.sentence === sentence) === index);
 }
 
-function ConversationResources({ showGuide = false }) {
+function ConversationResources() {
   return <div className="sg-conversation-guide">
-    {showGuide && <>
-      <h2>What to watch for</h2>
-      <p>Watch the signer’s hands, face, and head together. Look for a sign you recognize, then watch the reply for context. Use these clues to guess whether someone is greeting, asking, or answering.</p>
-      <p>In <strong>FSL</strong>, facial and head movements can help distinguish a question from a statement. Watch both in the FSL lesson.</p>
-      <p>In <strong>ASL</strong>, raised brows often go with yes/no questions. Lowered brows often go with questions such as who, where, and when. Check the signs and context together.</p>
-      <p>The English examples describe everyday meanings you can express in FSL, ASL, and JSL. Each language has its own signs and grammar.</p>
-    </>}
     <ul>
       <li><a href="https://sites.google.com/ustp.edu.ph/damor/basic-fsl-series/fsl-series-episode-21">FSL questions · Deaf Association of Misamis Oriental</a></li>
       <li><a href="https://sites.google.com/ustp.edu.ph/damor/basic-fsl-series/fsl-series-episode-16">FSL sentence practice · Deaf Association of Misamis Oriental</a></li>
@@ -40,6 +33,20 @@ function ConversationResources({ showGuide = false }) {
       <li><a href="https://www.kyoto-be.ne.jp/ed-center/cms/?page_id=706">JSL greetings and introductions · Kyoto Prefectural Education Center</a></li>
     </ul>
   </div>;
+}
+
+function SentenceStudyNote() {
+  return <aside className="sg-sentence-note" aria-labelledby="sentence-note-heading">
+    <h2 id="sentence-note-heading">What to watch for</h2>
+    <p>Watch the signer’s hands, face, and head. Look for a sign you know, then use the reply to help tell whether they’re greeting, asking, or answering.</p>
+    <details>
+      <summary>FSL, ASL & JSL notes</summary>
+      <p><strong>FSL</strong> · Facial and head movements can help you tell a question from a statement.</p>
+      <p><strong>ASL</strong> · Raised brows often go with yes/no questions. Lowered brows often go with who, where, and when questions. Check the signs and context together.</p>
+      <p>The English examples show everyday meanings. FSL, ASL, and JSL each have their own signs and grammar.</p>
+      <ConversationResources />
+    </details>
+  </aside>;
 }
 
 function ExampleLinks({ examples, link, title }) {
@@ -100,15 +107,19 @@ export function SentencesNotebook() {
           </select>
         </div>
       </div>
-      {featured && <ConversationResources showGuide />}
-      {group && <p className="sg-conversation-cue"><strong>What to watch for.</strong> {group.cue}</p>}
-      <ExampleLinks examples={examples.slice((currentPage - 1) * examplePreviewLimit, currentPage * examplePreviewLimit)} link={details}
-        title={featured ? 'Everyday conversation examples' : topic === 'All' ? 'Matching examples' : `${group?.label ?? topicLabel(topic)} examples`} />
-      {pageCount > 1 && <nav className="sg-sign-controls sg-example-pages" aria-label="Example pages">
-        <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
-        <span role="status">Page {currentPage} of {pageCount}</span>
-        <button type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
-      </nav>}
+      <div className="sg-sentence-results-layout">
+        <div className="sg-sentence-results-main">
+          {group && <p className="sg-conversation-cue"><strong>What to watch for.</strong> {group.cue}</p>}
+          <ExampleLinks examples={examples.slice((currentPage - 1) * examplePreviewLimit, currentPage * examplePreviewLimit)} link={details}
+            title={featured ? 'Everyday conversations' : topic === 'All' ? 'Matching examples' : `${group?.label ?? topicLabel(topic)} examples`} />
+          {pageCount > 1 && <nav className="sg-sign-controls sg-example-pages" aria-label="Example pages">
+            <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <span role="status">Page {currentPage} of {pageCount}</span>
+            <button type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+          </nav>}
+        </div>
+        {featured && <SentenceStudyNote />}
+      </div>
     </section>
   </main>;
 }
@@ -160,8 +171,7 @@ export function SignEntry() {
   const initial = Number(params.get('example')) - 1;
   const [example, setExample] = useState(examples[initial] ? initial : -1);
   const fromSentences = params.get('from') === 'sentences';
-  const featuredEntry = featuredExamples.some(item => item.entry === entry && item.index === initial);
-  const [spell, setSpell] = useState(!featuredEntry && fromSentences && Boolean(examples[initial]));
+  const [spell, setSpell] = useState(false);
   params.delete('id');
   params.delete('example');
   params.delete('from');
@@ -179,20 +189,12 @@ export function SignEntry() {
       <div className="sg-sign-entry-layout">
         <section className="sg-practice-panel sg-word-study" aria-label="Sign viewer">
           <div className="sg-study-heading">
-            <div>
+            <div className="sg-study-heading-bar">
               <small>{selected ? `Sentence ${example + 1} of ${examples.length}` : 'Word practice'}</small>
-              <h2 aria-live="polite">{selected ?? entry.word}</h2>
+              {selected && <button className="sg-secondary" type="button" onClick={() => setExample(-1)}>Back to word</button>}
             </div>
-            {selected && <button className="sg-secondary" type="button" onClick={() => setExample(-1)}>Back to word</button>}
+            <h2 aria-live="polite">{selected ?? entry.word}</h2>
           </div>
-          {observation && <div className="sg-conversation-cue">
-            <strong>{observation.intent}</strong>
-            <p>{observation.cue}</p>
-            <details>
-              <summary>Open related signing lessons</summary>
-              <ConversationResources />
-            </details>
-          </div>}
           <div className="sg-sign-controls sg-study-modes" role="group" aria-label="Choose a view">
             <button type="button" aria-pressed={!spell} onClick={() => setSpell(false)}>{selected ? 'Signed sentence' : 'Word sign'}</button>
             <button type="button" aria-pressed={spell} onClick={() => setSpell(true)}>ASL fingerspelling</button>
@@ -206,6 +208,11 @@ export function SignEntry() {
               <strong>{selected ? 'Sentence recording pending' : 'Word recording pending'}</strong>
               <button className="sg-secondary" type="button" onClick={() => setSpell(true)}>Explore ASL fingerspelling →</button>
             </div>}
+          {observation && <details key={example} className="sg-conversation-cue sg-study-cue">
+            <summary>What to watch for · {observation.intent}</summary>
+            <p>{observation.cue}</p>
+            <ConversationResources />
+          </details>}
         </section>
         {examples.length > 0 && <section className="sg-practice-panel sg-study-examples">
           <h2>Example sentences</h2>

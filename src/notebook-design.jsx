@@ -1,6 +1,48 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { readFirstHelloProgress } from './first-hello.jsx';
 
+export function OurApproach() {
+  return (
+    <section className="sg-approach" id="approach" aria-labelledby="approach-title">
+      <div className="wrap sg-approach-grid">
+        <div className="sg-approach-intro">
+          <p className="eyebrow">Our approach</p>
+          <h2 id="approach-title">Learning starts with the Deaf community.</h2>
+          <p>Sign languages vary across communities. Learn from Deaf educators who use the language you want to learn.</p>
+          <a className="sg-approach-action" href="/learn#resources">
+            Explore learning resources <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div className="sg-approach-notebook" id="about">
+          <div className="sg-approach-languages">
+            <h3>What you’ll learn here</h3>
+            <dl>
+              <div>
+                <dt><span>FSL</span> Filipino Sign Language</dt>
+                <dd>Our focus for everyday vocabulary and conversations.</dd>
+              </div>
+              <div>
+                <dt><span>ASL</span> American Sign Language</dt>
+                <dd>Our reference for fingerspelling and numbers.</dd>
+              </div>
+            </dl>
+            <p>Some FSL and ASL signs look alike. Each language has its own grammar.</p>
+            <a href="https://sdeas.benilde.edu.ph/fivefactsaboutfsl/">Learn about FSL from Benilde <span aria-hidden="true">↗</span></a>
+          </div>
+          <aside className="sg-approach-film">
+            <span className="sg-inspiration-art" aria-hidden="true" />
+            <div>
+              <h3>Inspired by <cite>A Silent Voice</cite></h3>
+              <p>Shoko and Shoya use Japanese Sign Language (JSL) in the film.</p>
+              <a href="https://japanpastandpresent.org/en/pdf/lesson_plans/f1771f96-c9ca-4e80-a255-7938227caa74">Read about JSL in the film (PDF) <span aria-hidden="true">↗</span></a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const chapters = [
   { name: 'Fingerspelling', label: 'Explore the alphabet', url: '/learn#alphabet', text: 'See how spelling can help you introduce yourself and share your name.', icon: 'Aa', tone: 'mint' },
   { name: 'Everyday signs', label: 'Browse vocabulary', url: '/library', text: 'Look up words for greetings, school, food, and asking for help.', icon: '✎', tone: 'peach' },

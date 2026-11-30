@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { conversationGroups, conversationIntro } from './conversation-scenes.mjs';
+import { conversationGroups, conversationIntro, dailyScenes } from './conversation-scenes.mjs';
 import { catalog } from './sign-examples.mjs';
 
 const vocabulary = new Map(catalog.map(entry => [entry.word.toLowerCase(), entry.word]));
@@ -185,7 +185,10 @@ export function ConversationIntroduction() {
 }
 
 export function DailyConversations() {
-  const [scene, setScene] = useState(conversationGroups[0].scenes[0]);
+  const [scene, setScene] = useState(() => {
+    const requestedScene = new URLSearchParams(location.search).get('scene');
+    return dailyScenes.find(item => item.id === requestedScene) ?? dailyScenes[0];
+  });
   const title = useRef(null);
 
   function select(nextScene) {

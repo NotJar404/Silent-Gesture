@@ -347,3 +347,5 @@ export const conversationGroups = [
     ],
   },
 ];
+
+export const dailyScenes = conversationGroups.flatMap(({ scenes }) => scenes);

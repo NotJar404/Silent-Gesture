@@ -9,7 +9,7 @@ const pages = new Map([
   ['/silent-gesture-learn.html', 'legacy/silent-gesture-learn.html'],
 ]);
 const bundle = new URL('../dist/app.js', import.meta.url);
-const guideModules = new Set(['/shoko-guide.mjs', '/shoko-site-guide.mjs', '/sign-library.mjs', '/sign-examples.mjs', '/browse-vocabulary.mjs']);
+const guideModules = new Set(['/shoko-guide.mjs', '/shoko-site-guide.mjs', '/sign-library.mjs', '/sign-examples.mjs', '/browse-vocabulary.mjs', '/conversation-scenes.mjs']);
 
 function json(response, status, data) {
   response.writeHead(status, {
@@ -55,8 +55,9 @@ const server = createServer(async (request, response) => {
   const page = pages.get(path);
   const guide = guideModules.has(path);
   const chatStyle = path === '/assets/shoko-chat.css';
-  const asset = /^\/assets\/(?:[a-f0-9]{16}|yuzuru-hello|cast-classmates|cast-families)\.(png|jpeg|webp)$/.exec(path ?? '');
-  if (request.method === 'GET' && (notebookPage || page || path === '/app.js' || guide || asset || chatStyle)) {
+  const asset = /^\/assets\/(?:[a-f0-9]{16}|yuzuru-hello|cast-classmates|cast-families|learn-first-hello|learn-courtyard|learn-standing-guides|learn-walk-guides|shoko-chat-wave)\.(png|jpeg|webp)$/.exec(path ?? '');
+  const brandMark = path === '/assets/silent-gesture-mark.svg';
+  if (request.method === 'GET' && (notebookPage || page || path === '/app.js' || guide || asset || chatStyle || brandMark)) {
     const file = notebookPage ? new URL('../public/index.html', import.meta.url)
       : page ? new URL(existsSync(bundle) ? '../public/index.html' : '../' + page, import.meta.url)
       : path === '/app.js' ? bundle
@@ -65,6 +66,7 @@ const server = createServer(async (request, response) => {
       : new URL('../public' + path, import.meta.url);
     const contentType = notebookPage || page ? 'text/html; charset=utf-8'
       : chatStyle ? 'text/css; charset=utf-8'
+      : brandMark ? 'image/svg+xml'
       : asset ? 'image/' + asset[1] : 'text/javascript; charset=utf-8';
     const stream = createReadStream(file);
     stream.once('open', () => {
