@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node src/check-recordings.mjs && esbuild src/app.jsx --bundle --minify --format=esm --loader:.css=text --loader:.png=dataurl --outfile=dist/app.js",
-    "start": "node src/shoko-server.mjs",
-    "dev": "npm run build && npm start"
+    "build": "node scripts/check-recordings.mjs && esbuild src/app.jsx --bundle --splitting --minify --format=esm --loader:.css=text --loader:.png=dataurl --outdir=dist --chunk-names=chunks/[name]-[hash]",
+    "start": "node scripts/site.mjs",
+    "dev": "npm run build && npm start",
+    "test": "node --test src/shoko/shoko-guide.test.mjs src/sign-messenger/messenger.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

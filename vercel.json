@@ -1,11 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "npm run build && node src/stage-vercel.mjs",
+  "buildCommand": "npm run build && node scripts/site.mjs stage",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/sign-messenger-prototype.html", "destination": "/sign-messenger", "permanent": false },
+    { "source": "/sign-messenger.html", "destination": "/sign-messenger", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/learn", "destination": "/index.html" },
     { "source": "/practice", "destination": "/index.html" },
+    { "source": "/sign-messenger", "destination": "/index.html" },
     { "source": "/library", "destination": "/index.html" },
     { "source": "/sentences", "destination": "/index.html" },
     { "source": "/word", "destination": "/index.html" },

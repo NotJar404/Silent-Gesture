@@ -1,19 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { FirstHello, firstHelloStyles } from './first-hello.jsx';
-import { librarySigns, topicCards, firstHelloIds, hasReviewedRecording } from './sign-library.mjs';
-import { LibraryClip, TopicPractice } from './topic-practice.jsx';
-import { NotebookIntro, OurApproach } from './notebook-design.jsx';
-import { ConversationIntroduction, DailyConversations } from './conversation-stage.jsx';
-import { mountLearningNotebook } from './learning-notebook.jsx';
-import learningNotebookStyles from './learning-notebook.css';
-import conversationStyles from './conversation-stage.css';
-import notebookStyles from './notebook-design.css';
-import { handshapeFiles, handshapeUrl } from './asl-alphabet.mjs';
-import { NumbersReference, PracticeNotebook } from './practice-notebook.jsx';
-import { SentencesNotebook, SignEntry } from './sign-notebook.jsx';
-import { initChat } from './shoko-guide.mjs';
+import { FirstHello, firstHelloStyles } from './learning/first-hello.jsx';
+import { librarySigns, topicCards, firstHelloIds, hasReviewedRecording } from './library/sign-library.mjs';
+import { LibraryClip, TopicPractice } from './learning/topic-practice.jsx';
+import { NotebookIntro, OurApproach } from './notebook/notebook-design.jsx';
+import { ConversationIntroduction, DailyConversations } from './learning/conversation-stage.jsx';
+import { mountLearningNotebook } from './learning/learning-notebook.jsx';
+import learningNotebookStyles from './learning/learning-notebook.css';
+import conversationStyles from './learning/conversation-stage.css';
+import notebookStyles from './notebook/notebook-design.css';
+import { handshapeFiles, handshapeUrl } from './library/asl-alphabet.mjs';
+import { NumbersReference, PracticeNotebook } from './notebook/practice-notebook.jsx';
+import { SentencesNotebook, SignEntry } from './notebook/sign-notebook.jsx';
+import { initChat } from './shoko/shoko-guide.mjs';
 import chatStyles from '../public/assets/shoko-chat.css';
 
 // Migrated page content. Images are stored once in assets/.
@@ -382,12 +382,15 @@ const Markup = React.memo(function Markup({ html }) {
   return <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
+const SignMessenger = lazy(() => import('./sign-messenger/page.jsx'));
+
 function App() {
   const route = location.pathname.replace(/\/$/, '');
   const isLearn = ['/learn', '/library', '/silent-gesture-learn.html'].includes(route);
   const isPractice = route === '/practice';
+  const isMessenger = route === '/sign-messenger';
   const isSignNotebook = ['/sentences', '/word'].includes(route);
-  const isNotebook = isPractice || isSignNotebook;
+  const isNotebook = isPractice || isSignNotebook || isMessenger;
   const page = isLearn ? pages.learn : pages.home;
   const activeNav = isLearn || isNotebook ? '/learn' : '/';
   const navLinks = [
@@ -399,14 +402,16 @@ function App() {
   const [lessonMount, setLessonMount] = useState(null);
 
   useEffect(() => {
-    const title = { '/practice': 'Practice', '/library': 'Sign Library', '/sentences': 'Sentences', '/word': 'Sign viewer' }[route];
+    const title = { '/practice': 'Practice', '/sign-messenger': 'Sign Messenger', '/library': 'Sign Library', '/sentences': 'Sentences', '/word': 'Sign viewer' }[route];
     document.title = title || isLearn ? `${title ?? 'Learn'} | Silent Gesture` : 'Silent Gesture';
     if (isLearn) initLearn();
     else if (!isNotebook) initHome();
-    initChat();
-    initMenu();
+    if (!isMessenger) {
+      initChat();
+      initMenu();
+    }
     if (isLearn) setLessonMount(document.getElementById("first-hello-mount"));
-  }, [isLearn, isNotebook, route]);
+  }, [isLearn, isMessenger, isNotebook, route]);
 
   useEffect(() => {
     if (isLearn && lessonMount) {
@@ -422,10 +427,12 @@ function App() {
   }, [isLearn, lessonMount]);
 
   return (
-    <div className={isPractice ? 'sg-site sg-practice' : isLearn ? 'sg-site sg-learn' : 'sg-site sg-home'}>
+    <div className={isMessenger ? 'sg-site' : isPractice ? 'sg-site sg-practice' : isLearn ? 'sg-site sg-learn' : 'sg-site sg-home'}>
       <style>{page.style + firstHelloStyles + notebookStyles + chatStyles + learningNotebookStyles + conversationStyles}</style>
-      <Markup html={header} />
-      {isNotebook ? <>
+      {!isMessenger && <Markup html={header} />}
+      {isMessenger ? <Suspense fallback={<main id="main" className="wrap"><p role="status">Loading Sign Messenger…</p></main>}>
+        <SignMessenger />
+      </Suspense> : isNotebook ? <>
         {isPractice ? <PracticeNotebook /> : route === '/word' ? <SignEntry /> : <SentencesNotebook />}
         <Markup html={page.footer} />
       </> : isLearn ? <Markup html={page.content} /> : <>
@@ -436,7 +443,7 @@ function App() {
         </main>
         <Markup html={page.footer} />
       </>}
-      <Markup html={chatMarkup} />
+      {!isMessenger && <Markup html={chatMarkup} />}
       {lessonMount && createPortal(<FirstHello />, lessonMount)}
       {lessonMount && createPortal(<NumbersReference />, document.getElementById('numbers'))}
     </div>
