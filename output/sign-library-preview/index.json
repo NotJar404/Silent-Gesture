@@ -1,0 +1,1331 @@
+{
+  "words": {
+    "duck": [
+      "duck.mp4"
+    ],
+    "fish": [
+      "fish.mp4"
+    ],
+    "horse": [
+      "horse.mp4"
+    ],
+    "rabbit": [
+      "rabbit.mp4"
+    ],
+    "again": [
+      "again.mp4"
+    ],
+    "bathroom": [
+      "bathroom.mp4"
+    ],
+    "dont-understand": [
+      "dont-understand.mp4"
+    ],
+    "help": [
+      "help.mp4"
+    ],
+    "need": [
+      "need.mp4"
+    ],
+    "slow": [
+      "slow.mp4"
+    ],
+    "stop": [
+      "stop.mp4"
+    ],
+    "understand": [
+      "understand.mp4"
+    ],
+    "baby": [
+      "baby.mp4"
+    ],
+    "brother": [
+      "brother.mp4"
+    ],
+    "child": [
+      "child.mp4"
+    ],
+    "family": [
+      "family.mp4"
+    ],
+    "father": [
+      "father.mp4"
+    ],
+    "friend": [
+      "friend.mp4"
+    ],
+    "mother": [
+      "mother.mp4"
+    ],
+    "sister": [
+      "sister.mp4"
+    ],
+    "confused": [
+      "confused.mp4"
+    ],
+    "happy": [
+      "happy.mp4"
+    ],
+    "okay": [
+      "okay.mp4"
+    ],
+    "sad": [
+      "sad.mp4"
+    ],
+    "scared": [
+      "scared.mp4"
+    ],
+    "sick": [
+      "sick.mp4"
+    ],
+    "tired": [
+      "tired.mp4"
+    ],
+    "worried": [
+      "worried.mp4"
+    ],
+    "goodbye": [
+      "goodbye.mp4"
+    ],
+    "hello": [
+      "hello.mp4"
+    ],
+    "how-are-you": [
+      "how-are-you.mp4"
+    ],
+    "name": [
+      "name.mp4"
+    ],
+    "nice-to-meet-you": [
+      "nice-to-meet-you.mp4"
+    ],
+    "please": [
+      "please.mp4"
+    ],
+    "sorry": [
+      "sorry.mp4"
+    ],
+    "thanks": [
+      "thanks.mp4"
+    ],
+    "how": [
+      "how.mp4"
+    ],
+    "no": [
+      "no.mp4"
+    ],
+    "what": [
+      "what.mp4"
+    ],
+    "when": [
+      "when.mp4"
+    ],
+    "where": [
+      "where.mp4"
+    ],
+    "who": [
+      "who.mp4"
+    ],
+    "why": [
+      "why.mp4"
+    ],
+    "yes": [
+      "yes.mp4"
+    ],
+    "cry": [
+      "cry.mp4"
+    ],
+    "drink": [
+      "drink.mp4"
+    ],
+    "food": [
+      "food.mp4"
+    ],
+    "lunch": [
+      "lunch.mp4"
+    ],
+    "rice": [
+      "rice.mp4"
+    ],
+    "water": [
+      "water.mp4"
+    ],
+    "book": [
+      "book.mp4"
+    ],
+    "homework": [
+      "homework.mp4"
+    ],
+    "learn": [
+      "learn.mp4"
+    ],
+    "student": [
+      "student.mp4"
+    ],
+    "birthday": [
+      "birthday.mp4"
+    ],
+    "halloween": [
+      "halloween.mp4"
+    ],
+    "holiday": [
+      "holiday.mp4"
+    ],
+    "new-year": [
+      "new-year.mp4"
+    ],
+    "school-break": [
+      "school-break.mp4"
+    ],
+    "buy": [
+      "buy.mp4"
+    ],
+    "wait": [
+      "wait.mp4"
+    ],
+    "work": [
+      "work.mp4"
+    ],
+    "morning": [
+      "morning.mp4"
+    ],
+    "night": [
+      "night.mp4"
+    ],
+    "time": [
+      "time.mp4"
+    ],
+    "bottle": [
+      "bottle.mp4"
+    ],
+    "diaper": [
+      "diaper.mp4"
+    ],
+    "feed": [
+      "feed.mp4"
+    ],
+    "hold": [
+      "hold.mp4"
+    ],
+    "milk": [
+      "milk.mp4"
+    ],
+    "nap": [
+      "nap.mp4"
+    ],
+    "sleep": [
+      "sleep.mp4"
+    ],
+    "eat": [
+      "eat.mp4"
+    ],
+    "hungry": [
+      "hungry.mp4"
+    ],
+    "thirsty": [
+      "thirsty.mp4"
+    ],
+    "arrive": [
+      "arrive.mp4"
+    ],
+    "class": [
+      "class.mp4"
+    ],
+    "come": [
+      "come.mp4"
+    ],
+    "go": [
+      "go.mp4"
+    ],
+    "home": [
+      "home.mp4"
+    ],
+    "leave": [
+      "leave.mp4"
+    ],
+    "read": [
+      "read.mp4"
+    ],
+    "school": [
+      "school.mp4"
+    ],
+    "teacher": [
+      "teacher.mp4"
+    ],
+    "write": [
+      "write.mp4"
+    ],
+    "later": [
+      "later.mp4"
+    ],
+    "now": [
+      "now.mp4"
+    ],
+    "today": [
+      "today.mp4"
+    ],
+    "tomorrow": [
+      "tomorrow.mp4"
+    ],
+    "yesterday": [
+      "yesterday.mp4"
+    ],
+    "celebrate": [
+      "celebrate.mp4"
+    ],
+    "christmas": [
+      "christmas.mp4"
+    ],
+    "gift": [
+      "gift.mp4"
+    ],
+    "party": [
+      "party.mp4"
+    ],
+    "visit": [
+      "visit.mp4"
+    ],
+    "bird": [
+      "bird.mp4"
+    ],
+    "cat": [
+      "cat.mp4"
+    ],
+    "chicken": [
+      "chicken.mp4"
+    ],
+    "cow": [
+      "cow.mp4"
+    ],
+    "dog": [
+      "dog.mp4"
+    ],
+    "goat": [
+      "goat.mp4"
+    ]
+  },
+  "sentences": {
+    "Can I feed the chicken?": {
+      "chicken": [
+        "chicken-can-i-feed-the-chicken.mp4"
+      ]
+    },
+    "Cow eat grass.": {
+      "cow": [
+        "cow-cow-eat-grass.mp4"
+      ]
+    },
+    "The duck swim.": {
+      "duck": [
+        "duck-the-duck-swim.mp4"
+      ]
+    },
+    "You ride the horse.": {
+      "horse": [
+        "horse-you-ride-the-horse.mp4"
+      ]
+    },
+    "Can we stop here?": {
+      "stop": [
+        "stop-can-we-stop-here.mp4"
+      ]
+    },
+    "Can you say that again?": {
+      "again": [
+        "again-can-you-say-that-again.mp4"
+      ]
+    },
+    "Can you sign more slowly?": {
+      "slow": [
+        "slow-can-you-sign-more-slowly.mp4"
+      ]
+    },
+    "Could you help me carry this box?": {
+      "help": [
+        "help-could-you-help-me-carry-this-box.mp4"
+      ]
+    },
+    "Could you show me again?": {
+      "again": [
+        "again-could-you-show-me-again.mp4"
+      ]
+    },
+    "Do you need help?": {
+      "help": [
+        "help-do-you-need-help.mp4"
+      ]
+    },
+    "Do you need more time?": {
+      "need": [
+        "need-do-you-need-more-time.mp4"
+      ]
+    },
+    "Do you understand?": {
+      "understand": [
+        "understand-do-you-understand.mp4"
+      ]
+    },
+    "I didn’t understand. Could you repeat it?": {
+      "dont-understand": [
+        "dont-understand-i-didnt-understand-could-you-repeat-it.mp4"
+      ]
+    },
+    "I don’t understand the question.": {
+      "dont-understand": [
+        "dont-understand-i-dont-understand-the-question.mp4"
+      ]
+    },
+    "I don’t understand this sign.": {
+      "dont-understand": [
+        "dont-understand-i-dont-understand-this-sign.mp4"
+      ]
+    },
+    "I don’t understand yet.": {
+      "understand": [
+        "understand-i-dont-understand-yet.mp4"
+      ]
+    },
+    "I need help with this.": {
+      "need": [
+        "need-i-need-help-with-this.mp4"
+      ]
+    },
+    "I need to use bathroom.": {
+      "bathroom": [
+        "bathroom-i-need-to-use-bathroom.mp4"
+      ]
+    },
+    "I need your help.": {
+      "help": [
+        "help-i-need-your-help.mp4"
+      ]
+    },
+    "I understand the question now.": {
+      "understand": [
+        "understand-i-understand-the-question-now.mp4"
+      ]
+    },
+    "Is the bathroom open?": {
+      "bathroom": [
+        "bathroom-is-the-bathroom-open.mp4"
+      ]
+    },
+    "Let’s try again.": {
+      "again": [
+        "again-lets-try-again.mp4"
+      ]
+    },
+    "Please stop for a moment.": {
+      "stop": [
+        "stop-please-stop-for-a-moment.mp4"
+      ]
+    },
+    "Please walk slowly.": {
+      "slow": [
+        "slow-please-walk-slowly.mp4"
+      ]
+    },
+    "The bus is moving slowly.": {
+      "slow": [
+        "slow-the-bus-is-moving-slowly.mp4"
+      ]
+    },
+    "What do you need?": {
+      "need": [
+        "need-what-do-you-need.mp4"
+      ],
+      "what": [
+        "what-what-do-you-need.mp4"
+      ]
+    },
+    "Where does the bus stop?": {
+      "stop": [
+        "stop-where-does-the-bus-stop.mp4"
+      ]
+    },
+    "Where is the bathroom?": {
+      "bathroom": [
+        "bathroom-where-is-the-bathroom.mp4"
+      ],
+      "where": [
+        "where-where-is-the-bathroom.mp4"
+      ]
+    },
+    "Are you confused about where to go?": {
+      "confused": [
+        "confused-are-you-confused-about-where-to-go.mp4"
+      ]
+    },
+    "Are you okay?": {
+      "okay": [
+        "okay-are-you-okay.mp4"
+      ]
+    },
+    "Are you scared?": {
+      "scared": [
+        "scared-are-you-scared.mp4"
+      ]
+    },
+    "Are you sick?": {
+      "sick": [
+        "sick-are-you-sick.mp4"
+      ]
+    },
+    "Are you tired?": {
+      "tired": [
+        "tired-are-you-tired.mp4"
+      ]
+    },
+    "Are you worried about the test?": {
+      "worried": [
+        "worried-are-you-worried-about-the-test.mp4"
+      ]
+    },
+    "He felt sad when his friend left.": {
+      "sad": [
+        "sad-he-felt-sad-when-his-friend-left.mp4"
+      ]
+    },
+    "I feel sad today.": {
+      "sad": [
+        "sad-i-feel-sad-today.mp4"
+      ]
+    },
+    "I feel sick today.": {
+      "sick": [
+        "sick-i-feel-sick-today.mp4"
+      ]
+    },
+    "I’m confused about the instruction.": {
+      "confused": [
+        "confused-im-confused-about-the-instruction.mp4"
+      ]
+    },
+    "I’m confused. Can you show me again?": {
+      "confused": [
+        "confused-im-confused-can-you-show-me-again.mp4"
+      ]
+    },
+    "I’m happy for you.": {
+      "happy": [
+        "happy-im-happy-for-you.mp4"
+      ]
+    },
+    "I’m happy to see you.": {
+      "happy": [
+        "happy-im-happy-to-see-you.mp4"
+      ]
+    },
+    "I’m okay now.": {
+      "okay": [
+        "okay-im-okay-now.mp4"
+      ]
+    },
+    "I’m scared of that dog.": {
+      "scared": [
+        "scared-im-scared-of-that-dog.mp4"
+      ]
+    },
+    "I’m tired after class.": {
+      "tired": [
+        "tired-im-tired-after-class.mp4"
+      ]
+    },
+    "I’m too tired to go out.": {
+      "tired": [
+        "tired-im-too-tired-to-go-out.mp4"
+      ]
+    },
+    "I’m worried about my friend.": {
+      "worried": [
+        "worried-im-worried-about-my-friend.mp4"
+      ]
+    },
+    "It’s okay to ask for help.": {
+      "okay": [
+        "okay-its-okay-to-ask-for-help.mp4"
+      ]
+    },
+    "My brother stayed home because he was sick.": {
+      "sick": [
+        "sick-my-brother-stayed-home-because-he-was-sick.mp4"
+      ]
+    },
+    "My friend is scared to go alone.": {
+      "scared": [
+        "scared-my-friend-is-scared-to-go-alone.mp4"
+      ]
+    },
+    "That makes me happy.": {
+      "happy": [
+        "happy-that-makes-me-happy.mp4"
+      ]
+    },
+    "What are you worried about?": {
+      "worried": [
+        "worried-what-are-you-worried-about.mp4"
+      ]
+    },
+    "Why are you sad?": {
+      "sad": [
+        "sad-why-are-you-sad.mp4"
+      ]
+    },
+    "Come say hello.": {
+      "hello": [
+        "hello-come-say-hello.mp4"
+      ]
+    },
+    "Goodbye! See you tomorrow.": {
+      "goodbye": [
+        "goodbye-goodbye-see-you-tomorrow.mp4"
+      ]
+    },
+    "Hello, how are you?": {
+      "hello": [
+        "hello-hello-how-are-you-take-2.mp4",
+        "hello-hello-how-are-you.mp4"
+      ]
+    },
+    "I’m sorry I forgot.": {
+      "sorry": [
+        "sorry-im-sorry-i-forgot.mp4"
+      ]
+    },
+    "It was nice to meet you.": {
+      "nice-to-meet-you": [
+        "nice-to-meet-you-it-was-nice-to-meet-you.mp4"
+      ]
+    },
+    "Please come in.": {
+      "please": [
+        "please-please-come-in.mp4"
+      ]
+    },
+    "Please wait here.": {
+      "please": [
+        "please-please-wait-here.mp4"
+      ],
+      "wait": [
+        "wait-please-wait-here.mp4"
+      ]
+    },
+    "Sorry, I don’t understand.": {
+      "sorry": [
+        "sorry-sorry-i-dont-understand.mp4"
+      ]
+    },
+    "Thank you for helping me.": {
+      "thanks": [
+        "thanks-thank-you-for-helping-me.mp4"
+      ]
+    },
+    "What is your name?": {
+      "name": [
+        "name-what-is-your-name.mp4"
+      ]
+    },
+    "How do I get there?": {
+      "how": [
+        "how-how-do-i-get-there.mp4"
+      ]
+    },
+    "No, I’m busy today.": {
+      "no": [
+        "no-no-im-busy-today.mp4"
+      ]
+    },
+    "What do you want to eat?": {
+      "what": [
+        "what-what-do-you-want-to-eat.mp4"
+      ]
+    },
+    "What happened?": {
+      "what": [
+        "what-what-happened.mp4"
+      ]
+    },
+    "When can we meet?": {
+      "when": [
+        "when-when-can-we-meet.mp4"
+      ]
+    },
+    "When does class start?": {
+      "when": [
+        "when-when-does-class-start.mp4"
+      ]
+    },
+    "When is your birthday?": {
+      "when": [
+        "when-when-is-your-birthday.mp4"
+      ]
+    },
+    "Where are you going?": {
+      "where": [
+        "where-where-are-you-going.mp4"
+      ]
+    },
+    "Where is your bag?": {
+      "where": [
+        "where-where-is-your-bag.mp4"
+      ]
+    },
+    "Who can help me?": {
+      "who": [
+        "who-who-can-help-me.mp4"
+      ]
+    },
+    "Who is coming with us?": {
+      "who": [
+        "who-who-is-coming-with-us.mp4"
+      ]
+    },
+    "Who is that?": {
+      "who": [
+        "who-who-is-that.mp4"
+      ]
+    },
+    "Why are you leaving?": {
+      "why": [
+        "why-why-are-you-leaving.mp4"
+      ]
+    },
+    "Why are you waiting?": {
+      "why": [
+        "why-why-are-you-waiting.mp4"
+      ]
+    },
+    "Why is the door closed?": {
+      "why": [
+        "why-why-is-the-door-closed.mp4"
+      ]
+    },
+    "Yes, I understand.": {
+      "yes": [
+        "yes-yes-i-understand.mp4"
+      ]
+    },
+    "Can you warm the milk?": {
+      "milk": [
+        "milk-can-you-warm-the-milk.mp4"
+      ]
+    },
+    "Could you hold the baby for a minute?": {
+      "hold": [
+        "hold-could-you-hold-the-baby-for-a-minute.mp4"
+      ]
+    },
+    "Did the baby cry last night?": {
+      "cry": [
+        "cry-did-the-baby-cry-last-night.mp4"
+      ]
+    },
+    "I fed the baby this morning.": {
+      "feed": [
+        "feed-i-fed-the-baby-this-morning.mp4"
+      ]
+    },
+    "Please hold my hand.": {
+      "hold": [
+        "hold-please-hold-my-hand.mp4"
+      ]
+    },
+    "The baby is crying.": {
+      "cry": [
+        "cry-the-baby-is-crying.mp4"
+      ]
+    },
+    "The baby is sleeping.": {
+      "sleep": [
+        "sleep-the-baby-is-sleeping.mp4"
+      ]
+    },
+    "The baby is taking a nap.": {
+      "nap": [
+        "nap-the-baby-is-taking-a-nap.mp4"
+      ]
+    },
+    "Are you a new student?": {
+      "student": [
+        "student-are-you-a-new-student.mp4"
+      ]
+    },
+    "Can you write it down?": {
+      "write": [
+        "write-can-you-write-it-down.mp4"
+      ]
+    },
+    "Did you finish your homework?": {
+      "homework": [
+        "homework-did-you-finish-your-homework.mp4"
+      ]
+    },
+    "I need help with my homework.": {
+      "homework": [
+        "homework-i-need-help-with-my-homework.mp4"
+      ]
+    },
+    "I’m a student here.": {
+      "student": [
+        "student-im-a-student-here.mp4"
+      ]
+    },
+    "I’m writing my name.": {
+      "write": [
+        "write-im-writing-my-name.mp4"
+      ]
+    },
+    "My teacher showed us a new exercise.": {
+      "teacher": [
+        "teacher-my-teacher-showed-us-a-new-exercise.mp4"
+      ]
+    },
+    "When is the homework due?": {
+      "homework": [
+        "homework-when-is-the-homework-due.mp4"
+      ]
+    },
+    "Where did you put the book?": {
+      "book": [
+        "book-where-did-you-put-the-book.mp4"
+      ]
+    },
+    "Where is the teacher?": {
+      "teacher": [
+        "teacher-where-is-the-teacher.mp4"
+      ]
+    },
+    "Where should I put the answer?": {
+      "write": [
+        "write-where-should-i-put-the-answer.mp4"
+      ]
+    },
+    "Are you coming to the party?": {
+      "party": [
+        "party-are-you-coming-to-the-party.mp4"
+      ]
+    },
+    "Happy birthday!": {
+      "birthday": [
+        "birthday-happy-birthday.mp4"
+      ]
+    },
+    "What are we celebrating?": {
+      "celebrate": [
+        "celebrate-what-are-we-celebrating.mp4"
+      ]
+    },
+    "Are you at work?": {
+      "work": [
+        "work-are-you-at-work.mp4"
+      ]
+    },
+    "Are you going home?": {
+      "home": [
+        "home-are-you-going-home.mp4"
+      ]
+    },
+    "Did they leave already?": {
+      "leave": [
+        "leave-did-they-leave-already.mp4"
+      ]
+    },
+    "I have to leave now.": {
+      "leave": [
+        "leave-i-have-to-leave-now.mp4"
+      ]
+    },
+    "Please come here.": {
+      "come": [
+        "come-please-come-here.mp4"
+      ]
+    },
+    "Where did you buy that?": {
+      "buy": [
+        "buy-where-did-you-buy-that.mp4"
+      ]
+    },
+    "Who is coming with you?": {
+      "come": [
+        "come-who-is-coming-with-you.mp4"
+      ]
+    },
+    "Can you come now?": {
+      "now": [
+        "now-can-you-come-now.mp4"
+      ]
+    },
+    "I have class in the morning.": {
+      "morning": [
+        "morning-i-have-class-in-the-morning.mp4"
+      ]
+    },
+    "I went home late last night.": {
+      "night": [
+        "night-i-went-home-late-last-night.mp4"
+      ]
+    },
+    "I work at night.": {
+      "night": [
+        "night-i-work-at-night.mp4"
+      ]
+    },
+    "We had class yesterday.": {
+      "yesterday": [
+        "yesterday-we-had-class-yesterday.mp4"
+      ]
+    },
+    "Can you bring me the bottle?": {
+      "bottle": [
+        "bottle-can-you-bring-me-the-bottle.mp4"
+      ]
+    },
+    "Can you feed the baby?": {
+      "feed": [
+        "feed-can-you-feed-the-baby.mp4"
+      ]
+    },
+    "Did the baby sleep well?": {
+      "sleep": [
+        "sleep-did-the-baby-sleep-well.mp4"
+      ]
+    },
+    "Did you take a nap?": {
+      "nap": [
+        "nap-did-you-take-a-nap.mp4"
+      ]
+    },
+    "Does the baby want milk?": {
+      "milk": [
+        "milk-does-the-baby-want-milk.mp4"
+      ]
+    },
+    "I put a diaper in the bag.": {
+      "diaper": [
+        "diaper-i-put-a-diaper-in-the-bag.mp4"
+      ]
+    },
+    "I’ll hold the bottle.": {
+      "hold": [
+        "hold-ill-hold-the-bottle.mp4"
+      ]
+    },
+    "It’s almost time for a nap.": {
+      "nap": [
+        "nap-its-almost-time-for-a-nap.mp4"
+      ]
+    },
+    "It’s time to sleep.": {
+      "sleep": [
+        "sleep-its-time-to-sleep.mp4"
+      ]
+    },
+    "My child cried when I left.": {
+      "cry": [
+        "cry-my-child-cried-when-i-left.mp4"
+      ]
+    },
+    "The baby needs a clean diaper.": {
+      "diaper": [
+        "diaper-the-baby-needs-a-clean-diaper.mp4"
+      ]
+    },
+    "The bottle is empty.": {
+      "bottle": [
+        "bottle-the-bottle-is-empty.mp4"
+      ]
+    },
+    "We need to buy milk.": {
+      "milk": [
+        "milk-we-need-to-buy-milk.mp4"
+      ]
+    },
+    "When should we feed the baby?": {
+      "feed": [
+        "feed-when-should-we-feed-the-baby.mp4"
+      ]
+    },
+    "Where are the diapers?": {
+      "diaper": [
+        "diaper-where-are-the-diapers.mp4"
+      ]
+    },
+    "Where is the baby’s bottle?": {
+      "bottle": [
+        "bottle-where-is-the-babys-bottle.mp4"
+      ]
+    },
+    "Can I borrow your book?": {
+      "book": [
+        "book-can-i-borrow-your-book.mp4"
+      ]
+    },
+    "Can you read this?": {
+      "read": [
+        "read-can-you-read-this.mp4"
+      ]
+    },
+    "I asked my teacher a question.": {
+      "teacher": [
+        "teacher-i-asked-my-teacher-a-question.mp4"
+      ]
+    },
+    "I forgot my book.": {
+      "book": [
+        "book-i-forgot-my-book.mp4"
+      ]
+    },
+    "I walk to school with my cousin.": {
+      "school": [
+        "school-i-walk-to-school-with-my-cousin.mp4"
+      ]
+    },
+    "I want to learn a new sign.": {
+      "learn": [
+        "learn-i-want-to-learn-a-new-sign.mp4"
+      ]
+    },
+    "I’m going to class now.": {
+      "class": [
+        "class-im-going-to-class-now.mp4"
+      ]
+    },
+    "I’m going to school now.": {
+      "school": [
+        "school-im-going-to-school-now.mp4"
+      ]
+    },
+    "I’m learning a sign.": {
+      "learn": [
+        "learn-im-learning-a-sign.mp4"
+      ]
+    },
+    "I’m reading a book for class.": {
+      "read": [
+        "read-im-reading-a-book-for-class.mp4"
+      ]
+    },
+    "Please read the first page.": {
+      "read": [
+        "read-please-read-the-first-page.mp4"
+      ]
+    },
+    "The new student joined our group.": {
+      "student": [
+        "student-the-new-student-joined-our-group.mp4"
+      ]
+    },
+    "What did you learn?": {
+      "learn": [
+        "learn-what-did-you-learn.mp4"
+      ]
+    },
+    "What time does class start?": {
+      "class": [
+        "class-what-time-does-class-start.mp4"
+      ],
+      "time": [
+        "time-what-time-does-class-start.mp4"
+      ]
+    },
+    "Where is our class today?": {
+      "class": [
+        "class-where-is-our-class-today.mp4"
+      ]
+    },
+    "Where is your school?": {
+      "school": [
+        "school-where-is-your-school.mp4"
+      ]
+    },
+    "Are you going to school?": {
+      "go": [
+        "go-are-you-going-to-school.mp4"
+      ]
+    },
+    "Can we go now?": {
+      "go": [
+        "go-can-we-go-now.mp4"
+      ]
+    },
+    "Can you buy some water?": {
+      "buy": [
+        "buy-can-you-buy-some-water.mp4"
+      ]
+    },
+    "Can you come tomorrow?": {
+      "come": [
+        "come-can-you-come-tomorrow.mp4"
+      ]
+    },
+    "Can you wait a minute?": {
+      "wait": [
+        "wait-can-you-wait-a-minute.mp4"
+      ]
+    },
+    "I arrived at school early.": {
+      "arrive": [
+        "arrive-i-arrived-at-school-early.mp4"
+      ]
+    },
+    "I have work today.": {
+      "work": [
+        "work-i-have-work-today.mp4"
+      ]
+    },
+    "I need to buy food.": {
+      "buy": [
+        "buy-i-need-to-buy-food.mp4"
+      ]
+    },
+    "I need to go home.": {
+      "go": [
+        "go-i-need-to-go-home.mp4"
+      ]
+    },
+    "I take the bus to work.": {
+      "work": [
+        "work-i-take-the-bus-to-work.mp4"
+      ]
+    },
+    "I’ll wait outside.": {
+      "wait": [
+        "wait-ill-wait-outside.mp4"
+      ]
+    },
+    "I’m at home now.": {
+      "home": [
+        "home-im-at-home-now.mp4"
+      ]
+    },
+    "I’m going home after lunch.": {
+      "home": [
+        "home-im-going-home-after-lunch.mp4"
+      ]
+    },
+    "Let me know when you arrive.": {
+      "arrive": [
+        "arrive-let-me-know-when-you-arrive.mp4"
+      ]
+    },
+    "What time do you leave?": {
+      "leave": [
+        "leave-what-time-do-you-leave.mp4"
+      ]
+    },
+    "When will you arrive?": {
+      "arrive": [
+        "arrive-when-will-you-arrive.mp4"
+      ]
+    },
+    "Are you coming tomorrow?": {
+      "tomorrow": [
+        "tomorrow-are-you-coming-tomorrow.mp4"
+      ]
+    },
+    "Are you free today?": {
+      "today": [
+        "today-are-you-free-today.mp4"
+      ]
+    },
+    "Are you free tonight?": {
+      "night": [
+        "night-are-you-free-tonight.mp4"
+      ]
+    },
+    "Can we meet tomorrow morning?": {
+      "morning": [
+        "morning-can-we-meet-tomorrow-morning.mp4"
+      ]
+    },
+    "Can we talk later?": {
+      "later": [
+        "later-can-we-talk-later.mp4"
+      ]
+    },
+    "Do you have time to talk?": {
+      "time": [
+        "time-do-you-have-time-to-talk.mp4"
+      ]
+    },
+    "I need help now.": {
+      "now": [
+        "now-i-need-help-now.mp4"
+      ]
+    },
+    "I saw you yesterday.": {
+      "yesterday": [
+        "yesterday-i-saw-you-yesterday.mp4"
+      ]
+    },
+    "I work in the morning.": {
+      "morning": [
+        "morning-i-work-in-the-morning.mp4"
+      ]
+    },
+    "I’ll call you later.": {
+      "later": [
+        "later-ill-call-you-later.mp4"
+      ]
+    },
+    "I’ll call you tomorrow.": {
+      "tomorrow": [
+        "tomorrow-ill-call-you-tomorrow.mp4"
+      ]
+    },
+    "I’ll do it later today.": {
+      "later": [
+        "later-ill-do-it-later-today.mp4"
+      ]
+    },
+    "I’m busy today.": {
+      "today": [
+        "today-im-busy-today.mp4"
+      ]
+    },
+    "I’m ready now.": {
+      "now": [
+        "now-im-ready-now.mp4"
+      ]
+    },
+    "See you tomorrow.": {
+      "tomorrow": [
+        "tomorrow-see-you-tomorrow.mp4"
+      ]
+    },
+    "We have class today.": {
+      "today": [
+        "today-we-have-class-today.mp4"
+      ]
+    },
+    "What did you do yesterday?": {
+      "yesterday": [
+        "yesterday-what-did-you-do-yesterday.mp4"
+      ]
+    },
+    "What time is it?": {
+      "time": [
+        "time-what-time-is-it.mp4"
+      ]
+    },
+    "We put up a Christmas tree.": {
+      "christmas": [
+        "christmas-we-put-up-a-christmas-tree.mp4"
+      ]
+    },
+    "This gift is for you.": {
+      "gift": [
+        "gift-this-gift-is-for-you.mp4"
+      ]
+    },
+    "Is tomorrow a holiday?": {
+      "holiday": [
+        "holiday-is-tomorrow-a-holiday.mp4"
+      ]
+    },
+    "I made a Halloween costume.": {
+      "halloween": [
+        "halloween-i-made-a-halloween-costume.mp4"
+      ]
+    },
+    "Happy New Year!": {
+      "new-year": [
+        "new-year-happy-new-year.mp4"
+      ]
+    },
+    "When does school break start?": {
+      "school-break": [
+        "school-break-when-does-school-break-start.mp4"
+      ]
+    },
+    "When can I visit you?": {
+      "visit": [
+        "visit-when-can-i-visit-you.mp4"
+      ]
+    },
+    "Can I feed the rabbit?": {
+      "rabbit": [
+        "rabbit-can-i-feed-the-rabbit.mp4"
+      ]
+    },
+    "Do you have a cat?": {
+      "cat": [
+        "cat-do-you-have-a-cat.mp4"
+      ]
+    },
+    "I see the fish.": {
+      "fish": [
+        "fish-i-see-the-fish.mp4"
+      ]
+    },
+    "I walk the dog.": {
+      "dog": [
+        "dog-i-walk-the-dog.mp4"
+      ]
+    },
+    "Is that your dog?": {
+      "dog": [
+        "dog-is-that-your-dog.mp4"
+      ]
+    },
+    "Look at that bird.": {
+      "bird": [
+        "bird-look-at-that-bird.mp4"
+      ]
+    },
+    "My cat is asleep.": {
+      "cat": [
+        "cat-my-cat-is-asleep.mp4"
+      ]
+    },
+    "Where did the duck go?": {
+      "duck": [
+        "duck-where-did-the-duck-go.mp4"
+      ]
+    }
+  },
+  "additionalSentences": {
+    "chicken": [
+      "Can I feed the chicken?"
+    ],
+    "cow": [
+      "Cow eat grass."
+    ],
+    "duck": [
+      "The duck swim."
+    ],
+    "horse": [
+      "You ride the horse."
+    ],
+    "bathroom": [
+      "I need to use bathroom."
+    ],
+    "scared": [
+      "Are you scared?"
+    ],
+    "confused": [
+      "I’m confused about the instruction."
+    ],
+    "nice-to-meet-you": [
+      "It was nice to meet you."
+    ],
+    "sorry": [
+      "Sorry, I don’t understand."
+    ],
+    "name": [
+      "What is your name?"
+    ],
+    "write": [
+      "Where should I put the answer?"
+    ],
+    "learn": [
+      "I’m learning a sign."
+    ],
+    "fish": [
+      "I see the fish."
+    ],
+    "dog": [
+      "I walk the dog."
+    ]
+  }
+}

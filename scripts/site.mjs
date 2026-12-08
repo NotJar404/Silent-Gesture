@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 const pages = new Map([
@@ -28,6 +28,14 @@ const javascript = 'text/javascript; charset=utf-8';
 async function stageSite() {
   const output = new URL('../dist/', import.meta.url);
   await cp(new URL('../public/', import.meta.url), output, { recursive: true });
+  if (existsSync(new URL('index.json', libraryPreview))) {
+    const destination = new URL('recording-previews/', output);
+    const entries = await readdir(libraryPreview, { withFileTypes: true });
+    const files = entries.filter(entry => entry.isFile()
+      && /^(?:index\.json|[a-z0-9_-]+\.mp4)$/.test(entry.name));
+    await mkdir(destination, { recursive: true });
+    await Promise.all(files.map(({ name }) => copyFile(new URL(name, libraryPreview), new URL(name, destination))));
+  }
 
   await Promise.all(Array.from(guideAliases, async ([alias, path]) => {
     const destination = new URL('.' + path, output);
