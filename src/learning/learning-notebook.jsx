@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Clip } from "./first-hello.jsx";
 import { TopicPractice } from "./topic-practice.jsx";
 import { hasReviewedRecording } from "../library/sign-library.mjs";
+import { loadRecordingPreviews, recordingPreview } from "../library/recording-previews.mjs";
 import { browseTopics, catalog as entries, entriesForBrowseTopic, meanings, topicLabel } from "../library/sign-examples.mjs";
 const labels = { All: "All words", ...Object.fromEntries(entries.map((entry) => [entry.topic, topicLabel(entry.topic)])) };
 const pageSize = 5;
@@ -61,6 +62,9 @@ export function mountLearningNotebook(original) {
     <p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>`;
   const $ = (s) => main.querySelector(s);
   let topic = "All", selected = entries[0], query = "", page = 0, tab = "library", savedPage = 0;
+  let previews;
+  let defaultSelection = true;
+  const hasRecording = entry => hasReviewedRecording(entry) || Boolean(recordingPreview(previews, entry));
   const saved = /* @__PURE__ */ new Set();
   let mediaRoot = null;
   function clearMedia() {
@@ -106,6 +110,7 @@ export function mountLearningNotebook(original) {
     if (tab === "library") updateSave();
   });
   function save() {
+    defaultSelection = false;
     saved.has(selected.id) ? saved.delete(selected.id) : saved.add(selected.id);
     persistSaved();
     ;
@@ -134,6 +139,7 @@ export function mountLearningNotebook(original) {
     });
   }
   function selectSign(entry, focus = false) {
+    defaultSelection = false;
     selected = entry;
     renderViewer();
     renderList();
@@ -146,17 +152,24 @@ export function mountLearningNotebook(original) {
     clearMedia();
     const viewer = $("#cl-viewer");
     viewer.classList.remove("swap");
-    viewer.innerHTML = '<div class="cl-viewer-head"><div><span class="cl-kicker"></span><h2 id="cl-viewer-title" tabindex="-1"></h2></div><button id="cl-save" class="cl-small cl-save"></button></div><div id="cl-stage"></div><div class="cl-content"><p id="cl-viewer-description"></p><div class="cl-actions"><a class="cl-word-details" id="cl-open-word"><span>Word details</span><span aria-hidden="true">→</span></a><button class="cl-small" id="cl-practice" hidden>Practice this topic</button><button class="cl-small" id="cl-next-sign">Next word</button></div><div id="cl-feedback" class="cl-feedback" role="status"></div><p class="cl-viewer-note">Language label and credits will accompany the reviewed recording.</p></div>';
+    viewer.innerHTML = '<div class="cl-viewer-head"><div><span class="cl-kicker"></span><h2 id="cl-viewer-title" tabindex="-1"></h2></div><button id="cl-save" class="cl-small cl-save"></button></div><div id="cl-stage"></div><div class="cl-content"><p id="cl-viewer-description" hidden></p><div class="cl-actions"><a class="cl-word-details" id="cl-open-word"><span>Word details</span><span aria-hidden="true">→</span></a><button class="cl-small" id="cl-practice" hidden>Practice this topic</button><button class="cl-small" id="cl-next-sign">Next word</button></div><div id="cl-feedback" class="cl-feedback" role="status"></div></div>';
     viewer.querySelector(".cl-kicker").textContent = labels[selected.topic];
     $("#cl-viewer-title").textContent = selected.word;
-    $("#cl-stage").innerHTML = '<div class="cl-screen"><strong>Recording coming soon</strong><p>Your group\u2019s sign video will appear here.</p></div>';
-    $("#cl-viewer-description").textContent = "Keep this word in your notebook to revisit when its recording is ready.";
+    $("#cl-stage").innerHTML = '<div class="cl-screen"><strong>Recording coming soon</strong><p></p></div>';
     const description = selected.meaning ?? meanings[selected.id];
-    if (description) $("#cl-viewer-description").textContent = description;
-    const playable = hasReviewedRecording(selected);
+    if (description) {
+      $("#cl-viewer-description").textContent = description;
+      $("#cl-viewer-description").hidden = false;
+    }
+    const reviewed = hasReviewedRecording(selected);
+    const preview = reviewed ? undefined : recordingPreview(previews, selected);
+    const playable = reviewed || preview;
     if (playable) {
-      mountMedia(<div className="cl-clip"><Clip key={selected.id} item={selected} /></div>);
-      viewer.querySelector(".cl-viewer-note").textContent = "";
+      mountMedia(<div className="cl-clip"><Clip key={selected.id} item={selected} preview={preview} /></div>);
+    } else {
+      $("#cl-stage p").textContent = Object.keys(previews?.words ?? {}).length
+        ? "This word has no recording in the current batch."
+        : "Your group’s sign video will appear here.";
     }
     if (!playable && animalIcons[selected.id]) {
       const picture = document.createElement("span");
@@ -214,12 +227,17 @@ export function mountLearningNotebook(original) {
       }
       title.append(document.createTextNode(e.word));
       const state = document.createElement("small");
-      state.textContent = labels[e.topic];
+      state.textContent = hasRecording(e) ? labels[e.topic] + " · Video" : labels[e.topic];
       b.append(title, state);
       b.onclick = () => selectSign(e, true);
       return b;
     }));
-    if (!found.length) list.innerHTML = '<p class="cl-empty">No words found. Try another search.</p>';
+    if (!found.length) {
+      const empty = document.createElement("p");
+      empty.className = "cl-empty";
+      empty.textContent = "No words found. Try another search.";
+      list.append(empty);
+    }
     $("#cl-page").textContent = "Page " + (page + 1) + " of " + total;
     $("#cl-prev").disabled = page === 0;
     $("#cl-next").disabled = page === total - 1;
@@ -269,31 +287,38 @@ export function mountLearningNotebook(original) {
       }
     }
     function setTopic(key, fromFilter = false) {
+      defaultSelection = false;
       topic = key;
       query = "";
-      page = 0;
-      selected = matchingWords()[0];
+      const words = matchingWords();
+      selected = words.find(hasRecording) ?? words[0];
+      page = Math.floor(words.indexOf(selected) / pageSize);
       library();
       const control = fromFilter ? "[data-filter]" : "[data-topic]";
       [...main.querySelectorAll(control)].find((button) => (fromFilter ? button.dataset.filter : button.dataset.topic) === key)?.focus({ preventScroll: true });
     }
     $("#cl-catalog-title").textContent = labels[topic] ?? activeGroup?.label;
-    if (activeGroup) {
-      const examplesLink = document.createElement("a");
-      examplesLink.className = "cl-back";
-      examplesLink.href = "/sentences?" + new URLSearchParams({ topic });
-      examplesLink.textContent = "Browse sentence examples →";
-      $("#cl-catalog-title").after(examplesLink);
-    }
+    const examplesLink = document.createElement("a");
+    examplesLink.className = "cl-back";
+    examplesLink.href = topic === "All" ? "/sentences" : "/sentences?" + new URLSearchParams({ topic });
+    examplesLink.textContent = "Browse sentence examples →";
+    $("#cl-catalog-title").after(examplesLink);
     $("#cl-search").value = query;
     $("#cl-search").oninput = (e) => {
+      defaultSelection = false;
       query = e.target.value;
       page = 0;
-      renderList();
+      const found = matchingWords();
+      const firstPage = found.slice(0, pageSize);
+      const next = firstPage.includes(selected) && hasRecording(selected)
+        ? selected : firstPage.find(hasRecording) ?? firstPage[0];
+      if (next && next !== selected) selectSign(next);
+      else renderList();
     };
     function turnVocabularyPage(change) {
       page += change;
-      const firstOnPage = matchingWords()[page * pageSize];
+      const words = matchingWords().slice(page * pageSize, (page + 1) * pageSize);
+      const firstOnPage = words.find(hasRecording) ?? words[0];
       if (firstOnPage) selectSign(firstOnPage);
       else renderList();
       if (document.activeElement?.disabled) $("#cl-page").focus();
@@ -307,20 +332,47 @@ export function mountLearningNotebook(original) {
     const words = [...saved].reverse().map((id) => entries.find((entry) => entry.id === id)).filter(Boolean);
     const totalPages = Math.max(1, Math.ceil(words.length / pageSize));
     savedPage = Math.min(savedPage, totalPages - 1);
-    $("#cl-panel").innerHTML = '<section aria-labelledby="cl-saved-title"><div class="cl-saved-heading"><div><h2 id="cl-saved-title" tabindex="-1">Saved words</h2><p id="cl-saved-total"></p></div><span class="cl-saved-sticker" aria-hidden="true"></span></div><div class="cl-saved-grid"></div><div class="cl-pager cl-saved-pager"><button type="button" class="cl-small" id="cl-saved-prev">Previous</button><span id="cl-saved-page"></span><button type="button" class="cl-small" id="cl-saved-next">Next</button></div><span class="cl-saved-announcement" role="status"></span></section>';
+    $("#cl-panel").innerHTML = `
+      <section aria-labelledby="cl-saved-title">
+        <div class="cl-saved-heading">
+          <div><h2 id="cl-saved-title" tabindex="-1">Saved words</h2><p id="cl-saved-total"></p></div>
+          <span class="cl-saved-sticker" aria-hidden="true"></span>
+        </div>
+        <div class="cl-saved-grid"></div>
+        <nav class="cl-pager cl-saved-pager" aria-label="Saved word pages">
+          <button type="button" class="cl-small" id="cl-saved-prev">Previous</button>
+          <span id="cl-saved-page"></span>
+          <button type="button" class="cl-small" id="cl-saved-next">Next</button>
+        </nav>
+        <span class="cl-saved-announcement" role="status"></span>
+      </section>`;
     $("#cl-saved-total").textContent = words.length + " " + (words.length === 1 ? "word" : "words") + " saved for review";
     const list = $(".cl-saved-grid");
     words.slice(savedPage * pageSize, (savedPage + 1) * pageSize).forEach((entry, index) => {
       const card = document.createElement("article");
       card.className = "cl-saved-card";
       card.dataset.topic = entry.topic;
-      card.innerHTML = '<small></small><h3></h3><p class="cl-saved-status"></p><div class="cl-actions"><button type="button" class="cl-primary">Open sign</button><button type="button" class="cl-back">Remove</button></div>';
+      card.innerHTML = `
+        <div class="cl-saved-card-tab"><small></small></div>
+        <div class="cl-saved-card-body">
+          <h3></h3>
+          <p class="cl-saved-status"></p>
+          <div class="cl-actions">
+            <button type="button" class="cl-primary"><span>Open sign</span><span aria-hidden="true">→</span></button>
+            <button type="button" class="cl-back">Remove</button>
+          </div>
+        </div>`;
       card.querySelector("small").textContent = labels[entry.topic];
       card.querySelector("h3").textContent = entry.word;
-      card.querySelector(".cl-saved-status").textContent = entry.topic === "Numbers" ? "ASL handshape illustration" : hasReviewedRecording(entry) ? entry.language + " recording" : "Recording pending";
-      const open = card.querySelector(".cl-primary");
       const isNumber = entry.topic === "Numbers";
-      if (isNumber) open.textContent = "Open reference";
+      const reviewed = hasReviewedRecording(entry);
+      const preview = !reviewed && recordingPreview(previews, entry);
+      card.querySelector(".cl-saved-status").textContent = isNumber ? "ASL handshape illustration"
+        : reviewed ? entry.language + " recording"
+        : preview ? "Group recording" : "Recording pending";
+      card.toggleAttribute("data-recorded", Boolean(reviewed || preview));
+      const open = card.querySelector(".cl-primary");
+      if (isNumber) open.firstElementChild.textContent = "Open reference";
       open.setAttribute("aria-label", isNumber ? "Open ASL number " + entry.word + " in Reference" : "Open sign for " + entry.word);
       open.onclick = () => {
         if (isNumber) {
@@ -330,6 +382,7 @@ export function mountLearningNotebook(original) {
           numberButton?.focus();
           return;
         }
+        defaultSelection = false;
         topic = entry.topic;
         query = "";
         page = Math.floor(matchingWords().findIndex(word => word.id === entry.id) / pageSize);
@@ -430,6 +483,7 @@ export function mountLearningNotebook(original) {
       if (link.closest("#scene-words")) {
         const word = entries.find((entry) => entry.word.toLowerCase() === link.textContent.trim().toLowerCase());
         if (word) {
+          defaultSelection = false;
           topic = word.topic;
           selected = word;
           query = "";
@@ -548,14 +602,38 @@ export function mountLearningNotebook(original) {
   query = params.get("q") ?? "";
   const initialMatches = matchingWords();
   const selectedIndex = initialMatches.findIndex(entry => entry.id === params.get("selected"));
-  selected = initialMatches[Math.max(0, selectedIndex)] ?? entries[0];
-  page = Math.floor(Math.max(0, selectedIndex) / pageSize);
+  defaultSelection = !params.has("selected") && !query;
+  const firstRecorded = defaultSelection ? initialMatches.findIndex(hasRecording) : -1;
+  const initialIndex = Math.max(0, selectedIndex, firstRecorded);
+  selected = initialMatches[initialIndex] ?? entries[0];
+  page = Math.floor(initialIndex / pageSize);
   const anchor = location.hash.slice(1);
+  const opensLessons = location.pathname.replace(/\/$/, "") !== "/library"
+    && !anchor && !["topic", "q", "selected"].some(key => params.has(key));
   if (lessonIds.includes(anchor) || anchor.startsWith("hello-")) {
     setTab("lessons");
     requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
   } else if (referenceIds.includes(anchor) || requestedTopic === "Numbers") {
     setTab("reference");
     requestAnimationFrame(() => document.getElementById(anchor || "numbers")?.scrollIntoView());
+  } else if (opensLessons) {
+    setTab("lessons");
   } else setTab(anchor === "review" ? "saved" : "library");
+  void loadRecordingPreviews().then(result => {
+    if (!result) return;
+    previews = result;
+    if (defaultSelection && !hasRecording(selected)) {
+      const words = matchingWords();
+      const index = words.findIndex(hasRecording);
+      if (index >= 0) {
+        selected = words[index];
+        page = Math.floor(index / pageSize);
+      }
+    }
+    if (tab === "library") {
+      if (!hasReviewedRecording(selected)) renderViewer();
+      renderList();
+    }
+    if (tab === "saved") savedView();
+  });
 }

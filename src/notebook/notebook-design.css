@@ -1448,13 +1448,6 @@ button.library-availability:focus-visible { outline-offset: -4px; }
   .sg-home .lesson-layout { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
 }
 
-.sg-footer-notice {
-  max-width: 78ch;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--sg-line);
-}
-
 .sg-site video { max-inline-size: 100%; }
 .sg-site :is(.sg-actions, .hello-player, .sg-sign-controls, .sg-practice-settings) > * { min-inline-size: 0; max-inline-size: 100%; }
 .sg-learn :is(.chip, .scenario-tabs button, .scene-words a) { min-height: 44px; }
@@ -1478,13 +1471,6 @@ button.library-availability:focus-visible { outline-offset: -4px; }
   width: min(390px, calc(100% - var(--chat-start) - var(--chat-end)));
 }
 .sg-site .chat-form input { min-width: 0; font-size: max(16px, 1em); }
-.sg-site .footer .sg-footer-notice p {
-  margin: 0 0 8px;
-  font-size: .8rem;
-  line-height: 1.6;
-  color: var(--sg-copy);
-}
-
 /* Homepage character notebook */
 .sg-home .sg-character-notebook {
   margin-inline: 9px;

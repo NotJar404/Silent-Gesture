@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Clip } from '../learning/first-hello.jsx';
 import { hasReviewedRecording } from '../library/sign-library.mjs';
+import { examplesWithPreviews, loadRecordingPreviews, sentenceRecordingPreviews, wordRecordingPreviews } from '../library/recording-previews.mjs';
 import { browseTopics, catalog, entriesForBrowseTopic, meanings, examplesFor, examplePreviewLimit, conversationExamples, topicLabel } from '../library/sign-examples.mjs';
 import { handshapeFiles, handshapeUrl } from '../library/asl-alphabet.mjs';
 import { NotebookCover, NotebookHero } from './notebook-design.jsx';
@@ -13,8 +15,20 @@ const featuredExamples = conversationExamples.map(({ id, index, intent, cue }) =
   return { entry, sentence: examplesFor(entry)[index], index, intent, cue };
 });
 
-function exampleList(entries, query) {
-  const groups = entries.map(entry => examplesFor(entry)
+function useRecordingPreviews() {
+  const [previews, setPreviews] = useState(null);
+  useEffect(() => {
+    let active = true;
+    void loadRecordingPreviews().then(result => {
+      if (active) setPreviews(result);
+    });
+    return () => { active = false; };
+  }, []);
+  return previews;
+}
+
+function exampleList(entries, query, previews) {
+  const groups = entries.map(entry => examplesWithPreviews(entry, previews)
     .map((sentence, index) => featuredExamples.find(item => item.entry === entry && item.index === index)
       ?? { entry, sentence, index })
     .filter(({ sentence }) => matches(`${entry.word} ${sentence}`, query)));
@@ -52,10 +66,10 @@ function ExampleLinks({ examples, link, title }) {
   return <div>
     <h2>{title}</h2>
     {examples.length ? <ol className="sg-sign-examples">
-      {examples.map(({ entry, sentence, index, intent }) =>
+      {examples.map(({ entry, sentence, index, intent, hasVideo }) =>
         <li key={`${entry.id}-${index}`}>
           <a href={link(entry.id, index)}>
-            <span>{sentence}<small>{intent ?? topicLabel(entry.topic)}</small></span>
+            <span>{sentence}<small>{intent ?? topicLabel(entry.topic)}{hasVideo && ' · Video'}</small></span>
             <span className="sg-result-arrow" aria-hidden="true">→</span>
           </a>
         </li>)}
@@ -69,13 +83,19 @@ export function SentencesNotebook() {
   const [topic, setTopic] = useState(topicIds.has(topicParam) || browseTopics.some(group => group.id === topicParam) ? topicParam : 'All');
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [page, setPage] = useState(Math.max(1, Number.parseInt(params.get('page'), 10) || 1));
+  const previews = useRecordingPreviews();
   const group = browseTopics.find(item => item.id === topic);
   const entries = group ? entriesForBrowseTopic(group) : catalog.filter(entry => topic === 'All' || entry.topic === topic);
   const featured = topic === 'All' && !query.trim();
-  const results = exampleList(entries, query);
-  const examples = featured
+  const results = exampleList(entries, query, previews);
+  const ordered = featured
     ? [...featuredExamples, ...results.filter(item => !featuredExamples.includes(item))]
     : results;
+  const examples = ordered.map(item => ({
+    ...item,
+    hasVideo: hasReviewedRecording(item.entry.sentenceRecordings?.[item.sentence])
+      || sentenceRecordingPreviews(previews, item.entry, item.sentence).length > 0,
+  })).sort((left, right) => Number(right.hasVideo) - Number(left.hasVideo));
   const pageCount = Math.max(1, Math.ceil(examples.length / examplePreviewLimit));
   const currentPage = Math.min(page, pageCount);
   const details = (id, example) => '/word?' + new URLSearchParams({
@@ -166,9 +186,10 @@ function Fingerspelling({ text }) {
 export function SignEntry() {
   const params = new URLSearchParams(location.search);
   const entry = catalog.find(item => item.id === params.get('id'));
-  const examples = entry ? examplesFor(entry) : [];
+  const previews = useRecordingPreviews();
+  const examples = entry ? examplesWithPreviews(entry, previews) : [];
   const initial = Number(params.get('example')) - 1;
-  const [example, setExample] = useState(examples[initial] ? initial : -1);
+  const [example, setExample] = useState(initial);
   const fromSentences = params.get('from') === 'sentences';
   const [spell, setSpell] = useState(false);
   params.delete('id');
@@ -180,6 +201,9 @@ export function SignEntry() {
   const observation = featuredExamples.find(item => item.entry === entry && item.index === example);
   const recording = selected ? entry?.sentenceRecordings?.[selected] : entry;
   const playable = hasReviewedRecording(recording);
+  const clips = !entry ? [] : selected
+    ? sentenceRecordingPreviews(previews, entry, selected)
+    : wordRecordingPreviews(previews, entry);
   return <main id="main" className="wrap sg-practice-notebook sg-tool-page sg-entry-page">
     <a className="sg-sign-back" href={back}>← Back to {fromSentences ? 'Sentences' : 'Sign Library'}</a>
     {entry ? <>
@@ -198,15 +222,23 @@ export function SignEntry() {
             <button type="button" aria-pressed={!spell} onClick={() => setSpell(false)}>{selected ? 'Signed sentence' : 'Word sign'}</button>
             <button type="button" aria-pressed={spell} onClick={() => setSpell(true)}>ASL fingerspelling</button>
           </div>
-          {spell ? <Fingerspelling key={example} text={selected ?? entry.word} /> :
-            playable ? <>
-              <p>{recording.language} demonstration</p>
-              <video key={recording.video} controls playsInline preload="metadata" src={recording.video} aria-label={`${selected ?? entry.word} in ${recording.language}`} />
-            </> : <div className="sg-study-empty">
+          {spell ? <Fingerspelling key={example} text={selected ?? entry.word} /> : <>
+            {playable && <div className="sg-recording-take">
+              <Clip key={recording.video} item={{ ...recording, word: selected ?? entry.word }} />
+            </div>}
+            {clips.map((clip, index) => {
+              const title = selected ?? entry.word;
+              const take = clips.length > 1 ? `Recording ${index + 1} of ${clips.length}` : undefined;
+              return <div key={clip} className="sg-recording-take">
+                <Clip item={{ word: take ? `${title} · ${take}` : title }} preview={clip} take={take} />
+              </div>;
+            })}
+            {!playable && !clips.length && <div className="sg-study-empty">
               <span aria-hidden="true">▷</span>
               <strong>{selected ? 'Sentence recording pending' : 'Word recording pending'}</strong>
               <button className="sg-secondary" type="button" onClick={() => setSpell(true)}>Explore ASL fingerspelling →</button>
             </div>}
+          </>}
           {observation && <details key={example} className="sg-conversation-cue sg-study-cue">
             <summary>What to watch for · {observation.intent}</summary>
             <p>{observation.cue}</p>
@@ -218,7 +250,10 @@ export function SignEntry() {
           <ol className="sg-sign-examples">{examples.map((sentence, index) => <li key={sentence}>
             <button type="button" aria-pressed={index === example} onClick={() => setExample(index)}>
               <span className="sg-study-index" aria-hidden="true">{index + 1}</span>
-              <span>{sentence}</span>
+              <span>{sentence}
+                {(hasReviewedRecording(entry.sentenceRecordings?.[sentence])
+                  || sentenceRecordingPreviews(previews, entry, sentence).length > 0) && <small>Video</small>}
+              </span>
               <span aria-hidden="true">{index === example ? '✓' : '→'}</span>
             </button>
           </li>)}</ol>

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 const pages = new Map([
@@ -10,9 +10,11 @@ const pages = new Map([
   ['/silent-gesture-learn.html', 'legacy/silent-gesture-learn.html'],
 ]);
 const bundle = new URL('../dist/app.js', import.meta.url);
+const libraryPreview = new URL('../output/sign-library-preview/', import.meta.url);
 const guideModules = new Set([
   '/shoko/shoko-guide.mjs',
   '/shoko/shoko-site-guide.mjs',
+  '/shoko/conversation-language.mjs',
   '/library/sign-library.mjs',
   '/library/sign-examples.mjs',
   '/library/browse-vocabulary.mjs',
@@ -56,12 +58,19 @@ async function handleRequest(request, response) {
     response.writeHead(200, { 'Content-Type': javascript });
     return response.end(moduleAlias(alias));
   }
-  const video = /^\/media\/[a-z0-9_-]+\.(mp4|webm)$/i.exec(path ?? '');
+  if (request.method === 'GET' && path === '/recording-previews/index.json') {
+    const manifest = await readFile(new URL('index.json', libraryPreview)).catch(() => null);
+    if (!manifest) return json(response, 404, { error: 'No local recording previews' });
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return response.end(manifest);
+  }
+  const video = /^\/(media|recording-previews)\/([a-z0-9_-]+\.(mp4|webm))$/i.exec(path ?? '');
   if (request.method === 'GET' && video) {
-    const file = new URL('../public' + path, import.meta.url);
+    const file = video[1] === 'recording-previews'
+      ? new URL(video[2], libraryPreview) : new URL('../public' + path, import.meta.url);
     const info = await stat(file).catch(() => null);
     if (!info?.isFile() || !info.size) return json(response, 404, { error: 'Recording unavailable' });
-    const headers = { 'Content-Type': 'video/' + video[1].toLowerCase(), 'Accept-Ranges': 'bytes' };
+    const headers = { 'Content-Type': 'video/' + video[3].toLowerCase(), 'Accept-Ranges': 'bytes' };
     let start = 0;
     let end = info.size - 1;
     const range = request.headers.range;

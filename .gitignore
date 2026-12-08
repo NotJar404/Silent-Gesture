@@ -1,4 +1,6 @@
 node_modules/
 dist/
+output/sign-library-preview/
+/output/Sign Library - Complete Optimized.zip
 .env
 .env.*

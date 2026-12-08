@@ -1,6 +1,6 @@
 import { browseTopics, catalog, topicLabel } from '../library/sign-examples.mjs';
 import { normalizeQuestion } from '../shoko/shoko-site-guide.mjs';
-import { changeTopicRequest, shoyaReplyId } from './recordings.mjs';
+import { changeTopicRequest, exampleRequest, shoyaReplyId } from './recordings.mjs';
 
 const categories = [...new Set(catalog.map(entry => entry.topic))];
 const browseGroups = new Map(browseTopics.filter(group => !categories.includes(group.id)).map(group => [group.id, group]));
@@ -25,6 +25,7 @@ const change = /^(?:(?:okay|actually|now|instead) )*(?:(?:(?:can|could|may|shoul
 const preference = /^(?:i (?:want|would like|prefer)|id (?:like|rather|prefer)|lets do) (?:to )?(?:about )?(.+)$/;
 const alternative = /^(?:what about|how about|instead lets do) (.+)$/;
 const availableTopicsRequest = /^(?:what|which) (?:other )?(?:topics?|categories) (?:can we (?:talk|chat) about|(?:are|do you have) (?:available|there))$/;
+const currentSubject = /^(?:it|that|this|what (?:happened|you said)|how (?:i|we) (?:feel|felt))$/;
 
 function tidyTopic(text) {
   return text.replace(/^(?:the |a )?(?:topic (?:of|about|on) |category (?:of|about|for) )?(?:the |our )?/, '')
@@ -47,9 +48,9 @@ export function topicRequest(text, previous, words) {
   const target = tidyTopic(requested ?? suggested ?? '');
   const next = topicNames.get(target);
   if (next) return { topic: next, tentative: !requested && alternative.test(text) };
-  if (!requested) return;
+  if (!requested || currentSubject.test(target)) return;
   const word = words.get(target);
-  return word ? { topic: word.topic, word } : { unsupported: true };
+  return word ? { topic: word.topic, word } : /\blearn about\b/.test(text) ? undefined : { unsupported: true };
 }
 
 const categoryCues = [
@@ -92,12 +93,32 @@ export function conversationDeparture(text, previous, words, suggested) {
 const lunchCheck = /^(?:(?:did (?:you|we)|have you|you (?:already|did)) )?(?:already )?(?:eat|eaten|ate|have|had|take|taken|took|finish|finished)(?: (?:your|some|a|the|anything for|anything at|for|at))? lunch$/;
 const mealCheck = /^(?:did you|have you|you already) (?:already )?(?:eat|eaten)$/;
 
+// Format clock times before punctuation is removed for intent matching.
+export function formatClockTimes(text) {
+  return text.replace(/(?<!:)\b(\d{1,2})(?:\s*:\s*(\d+))?\s*([ap])\.?\s*m\b\.?|(?<!:)\b(\d{1,2}):(\d{2})\b(?!\s*[ap]m\b|:)/gi,
+    (match, hour12, minutes12, period, hour24, minutes24) => {
+      const hour = Number(hour12 ?? hour24);
+      const minutes = minutes12 ?? minutes24 ?? '00';
+      if (minutes.length !== 2 || Number(minutes) > 59 || (hour12 ? hour < 1 || hour > 12 : hour > 23)) return match;
+      if (hour12) return `${hour}:${minutes} ${period.toLowerCase()}m`;
+      return `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'am' : 'pm'}`;
+    });
+}
+
 const animals = catalog.filter(entry => entry.topic === 'Animals');
 const animalNames = new Map(animals.flatMap(entry => {
   const name = normalizeQuestion(entry.word);
   return [[name, entry], [name + 's', entry], ...(name === 'fish' ? [['fishes', entry]] : [])];
 }));
 const animalSighting = /^(?:i|we) (?:saw|met|spotted) (?:(a|an|one|two|three|four|five|some|\d+) )?([a-z]+)(?: (?:at|in|near|by) (?:the |my |our )?(home|school|park|garden|yard|farm|house))?$/;
+const animalLiking = /^(?:(?:do|dont|would|wouldnt|did|didnt) you |you (?:(?:dont|do) )?)(?:(?:actually|also|still|really|not) )?(?:like|love) (?:a |an |the )?([a-z]+)(?: (?:too|as well|at all))?$/;
+const animalTraits = [
+  ['cute', /\b(?:cute|cuteness|adorable|adorable faces?)\b/],
+  ['friendly', /\b(?:friendly|friendliness|affectionate|affection)\b/],
+  ['playful', /\b(?:playful|playfulness|playing|energetic)\b/],
+  ['quiet', /\b(?:quiet|calm|gentle|quietness|calmness)\b/],
+  ['loyal', /\b(?:loyal|loyalty)\b/],
+];
 
 const exchanges = [
   ['food-lunch', 'Food', /\b(?:what (?:did|do|would|should) (?:you|we) (?:usually |normally )?(?:bring|have|eat)|(?:i|we) (?:usually |normally )?(?:brought|bring|had|have|ate|eat|want|would like))\b.*\b(?:lunch|rice|food)\b|\bwhat(?:s| is) for lunch\b/,
@@ -157,13 +178,12 @@ const continuations = {
   'school-writing': [[/\b(?:write|note|say|about)\b.*\b(?:family|friend|school|teacher|class)\b/, 'You could introduce the people in your note first. Who would you like to tell me about?', ['write', 'who', 'family'], 'school-note-person']],
   'school-note-person': [[/^(?:(?:id like to write|i want to write) about )?(?:(?:my|a|the) )?(?:friend|brother|sister|mom|dad|mother|father|teacher|classmate)$/, 'You could start by saying who they are. What do you enjoy doing together?', ['write', 'who', 'what']]],
   'feelings-tired': [[/^(?:(?:id rather|i (?:want|need) to) )?(?:take a (?:short )?break|a break|rest)$/, 'Okay. Take your time. I’ll be here when you’re ready.', ['okay', 'wait']],
-    [/^(?:(?:id (?:like to|rather)|i want to) )?talk(?: about it| it (?:through|over))?$/, 'I’m listening. What happened?', ['what'], 'feelings-listen']],
+    [/^(?:(?:id (?:like to|rather)|i (?:want|would like) to|lets|(?:can|could) we) )?(?:talk(?: about (?:it|that|this|what happened|how i feel)| it (?:through|over))?|(?:tell you|share) what happened)$/, 'I’m listening. What happened?', ['what'], 'feelings-listen']],
   'feelings-listen': [[/\b(?:argument|argued|fight|fought|disagreement)\b/, 'That sounds upsetting. How are you feeling about it now?', ['sad', 'worried', 'now'], 'feelings-listen']],
   'time-plans': [[/^(?:in the |tomorrow )?morning(?: works(?: for me)?| is better| would be (?:good|better|fine))?$/, 'Tomorrow morning works for our practice. Where would you like to meet?', ['tomorrow', 'morning', 'where'], 'time-place'],
     [/^later(?: is better| works(?: for me)?| would be (?:good|better|fine))?$/, 'Later is fine. What time would work for you?', ['later', 'time', 'when'], 'time-hour']],
   'time-hour': [[/^(?:at |about |around )?(?:[0-9]{1,2}(?: [0-9]{2})?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?: oclock| am| pm| in the morning)?$/, 'That time works for our practice. Where would you like to meet?', ['time', 'where'], 'time-place']],
   'time-place': [[/^(?:(?:lets|we could|we can) meet )?(?:at |in |near )?(?:my |your |the )?(?:home|house|school|classroom|library|park)(?: works)?$/, 'Okay, we have a place and a time for our practice. What should we do if one of us is late?', ['okay', 'time', 'when'], 'time-late']],
-  'time-late': [[/^(?:(?:please )?(?:wait(?: for me)?|let me know(?: if youre late)?|tell me if youre late)|if youre late (?:please )?(?:let me know|tell me))$/, 'Okay, I’ll wait here. Shall we meet in the same place as usual?', ['wait', 'where', 'time'], 'time-confirm']],
   'time-confirm': [[/^(?:yes(?: same place)?|same place|sure|that works)$/, 'Okay. See you next time!', ['time', 'goodbye']],
     [/^(?:no(?: thanks)?|somewhere else|a different place)$/, 'Where would you like to meet?', ['where', 'time'], 'time-place']],
   'everyday-home': [[/^(?:(?:can|could|would) you )?(?:please )?wait(?: (?:here|for me))?$/, 'Okay, I’ll wait here. Will you be back soon?', ['okay', 'wait', 'come'], 'everyday-return'],
@@ -193,6 +213,10 @@ function makeTurn(answer, signIds, choices = [], exchange, extra = {}) {
   const prompt = answer.match(/(?:^|[.!?]\s+)([^.!?]+\?)$/)?.[1];
   return { answer, prompt, signIds, choices, exchange, ...extra };
 }
+
+const clockValue = /\b(?:[1-9]|1[0-2]):[0-5]\d [ap]m\b/i;
+const invalidClock = /\b\d{1,2}\s*:\s*\d+\b|\b\d{1,2}\s*[ap]\.?\s*m\b/i;
+const timePrompt = /^(?:when|what time|what day)\b/i;
 
 const mealActivity = /^(?:(?:i (?:really |usually )?(?:like|enjoy|love|prefer)|(?:what i like|my favou?rite (?:thing(?: to do)?|part)) is|i would say) (?:to )?)?(?:eat(?:ing)?(?: (?:food|lunch|rice|with (?:my )?friends?))?|lunch(?: break| ?time)?|hav(?:e|ing) lunch|food)(?: (?:at school|in school|during (?:the )?break|in the (?:cafeteria|canteen)))?$/;
 const mealAnswer = /^(?:(?:i|we) (?:usually |normally |often )?(?:bring|brought|had|have|eat|ate|like|packed|pack|would bring|would eat) )?(?:some |a bowl of |a )?(rice|chicken(?: and rice)?|pizza|bread|sandwich(?:es)?|fruit|noodles|food|lunch|water|milk)(?: for lunch| at school| with lunch)?$/;
@@ -251,6 +275,11 @@ const answerFragment = /^[a-z0-9]+(?: [a-z0-9]+){0,9}$/;
 const unknownAnswer = /^(?:idk|i (?:dont know|have no idea)|no idea|(?:im )?not sure(?: yet)?|maybe|yep|yeah|nope|yes|no)$/;
 const studyPartnerPrompt = 'Do you usually do that on your own or with a classmate?';
 const workPrompt = 'What are you working on?';
+const latePrompt = 'What should we do if one of us is late?';
+const soloCompanion = /^(?:(?:only|just) )?(?:myself|me|no one|nobody)$|^(?:(?:ill|i will|i would) (?:go|be) )?(?:alone|on my own|by myself)(?: (?:this time|today|tomorrow))?$/;
+const classroomRoutine = /^(?:(?:i|we) )?(?:(?:usually|normally|often) )?(?:(?:go|head|return|walk)(?: back)? to |back to )?(?:(?:the|my|our) )?(?:class|classroom|school)(?: after lunch)?$/;
+const bothOptions = /^(?:both(?: of (?:them|those))?|either(?: one)?|both are fine)$/;
+const continuePractice = ['Would you like to keep practicing?', ['again', 'what']];
 
 function freeAnswer(text) {
   return !questionStart.test(text) && !unknownAnswer.test(text)
@@ -284,6 +313,7 @@ export function expectedReply({ text, input, prompt, previous, entry, scope, sig
   if (questionStart.test(reply)) return;
   if (/^(?:idk|i (?:dont know|have no idea)|no idea|(?:im )?not sure)$/.test(reply)) return;
   const value = displayValue(input);
+  const clock = clockValue.exec(value)?.[0];
   const knownTopic = entry?.topic ?? scope[0];
   const school = value.replace(schoolPlaceLead, '');
   const place = placeAnswer.test(reply) || (knownPlace.test(reply) && !/^(?:i|im|we|my|it|its|he|she|they|there) /.test(reply)
@@ -308,16 +338,21 @@ export function expectedReply({ text, input, prompt, previous, entry, scope, sig
       next = ['What was it doing when you saw it?', [entry?.id ?? 'what', 'what']];
     }
   } else if (/^(?:when(?:s)?|what time|what day)\b/.test(asks)
-      && (scheduleAnswer.test(reply) || timeAnswer.test(reply) || quantityAnswer.test(reply))) {
+      && (clock || !invalidClock.test(value) && (scheduleAnswer.test(reply) || timeAnswer.test(reply) || quantityAnswer.test(reply)))) {
     answer = /\blunch\b/.test(asks) ? 'Got it. I know when we’ll have lunch.' : 'Thanks, I’ll keep that time in mind for our practice.';
-    if (/\blunch\b/.test(asks)) next = ['What will you eat for lunch?', ['eat', 'lunch', 'food'], 'lunch-food'];
+    if (/\blunch\b/.test(asks)) {
+      if (clock) answer = 'Got it. Lunch is at ' + clock + '.';
+      details = { lunchTime: value };
+      next = ['What will you eat for lunch?', ['eat', 'lunch', 'food'], 'lunch-food'];
+    }
     else if (knownTopic === 'Animals' && /^when did you see\b/.test(asks)) {
       answer = 'I’d like to see that someday.';
       next = ['Do you have a pet?', ['who', 'cat', 'dog'], 'pet-have'];
     }
-  } else if (/^who (?:did you go|will you do that) with$/.test(asks) && soloAnswer.test(reply)) {
+  } else if (/^who (?:did you go|will you do that|would you spend it|do you usually spend time|did you go there) with$/.test(asks)
+      && (soloAnswer.test(reply) || soloCompanion.test(reply))) {
     answer = 'A little time on your own can be nice.';
-    next = [asks.startsWith('who will') ? 'What are you looking forward to?' : 'What did you enjoy about it?', ['what', 'happy']];
+    next = continuePractice;
   } else if (/^who(?:s)?\b/.test(asks) && (personAnswer.test(person) || (!sign && shortName(value)) ||
       (!sign && !unknownAnswer.test(person) && /^[a-z]{2,20}(?: [a-z]{2,20})?$/.test(person) && !timeAnswer.test(person) && !placeAnswer.test(person)))) {
     answer = 'Oh, I see who you mean.';
@@ -382,10 +417,11 @@ export function expectedReply({ text, input, prompt, previous, entry, scope, sig
   } else if (previous?.exchange === 'holiday-gift-detail' && (/^(?:a|an|some|the) \S|^(?:they|she|he) gave me \S/.test(reply) || sign)) {
     answer = 'That sounds like a thoughtful gift.';
     next = ['Did you get to celebrate together?', ['gift', 'celebrate', 'who']];
-  } else if (knownTopic === 'Animals' && /^what (?:was it|were they|did the animal) do/.test(asks)
-      && /^(?:(?:it was|they were) )?(?:swimming|flying|sleeping|jumping|hopping|playing|running|eating|drinking|walking)\b/.test(reply)) {
+  } else if ((knownTopic === 'Animals' || previous?.discussedAnimal) && /^what (?:was it|were they|did the animal) do/.test(asks)
+      && freeAnswer(reply) && /^(?:(?:it|they) \S|(?:[a-z]+ing|[a-z]+ed)\b)/.test(reply)) {
     answer = 'I can picture that.';
-    next = ['When did you see it?', ['when', entry?.id ?? 'what']];
+    next = ['When did you see it?', ['when', previous?.discussedAnimal ?? entry?.id ?? 'what']];
+    details = { animalAction: value };
   } else if (/^what would make it easier\b/.test(asks) && /\b(?:slower|one (?:sign )?at a time|slowing down|more slowly)\b/.test(reply)) {
     answer = 'Of course. We can go one sign at a time.';
     next = ['Which sign should we start with?', ['slow', 'help']];
@@ -396,14 +432,10 @@ export function expectedReply({ text, input, prompt, previous, entry, scope, sig
     answer = 'That sounds like a nice way to spend the day.';
     next = ['Who would you spend it with?', ['who', 'family', 'friend']];
     details = { holidayPlan: value };
-  } else if (/^what (?:are you doing (?:today|tomorrow|later)|do you like to do after you get home|do you usually do after lunch|did you do yesterday)$/.test(asks)
+  } else if (/^what (?:are you doing (?:today|tomorrow|later)|do you like to do after you get home|did you do yesterday)$/.test(asks)
       && freeAnswer(reply)) {
-    answer = 'I see. Thanks for sharing your plans.';
-    next = ['Who will you do that with?', ['who', 'friend', 'family']];
-    if (/yesterday$/.test(asks)) {
-      answer = 'Oh, I see what you did yesterday.';
-      next = ['Who did you go with?', ['who', 'yesterday', 'friend']];
-    }
+    answer = /yesterday$/.test(asks) ? 'Oh, I see what you did yesterday.' : 'I see. Thanks for telling me.';
+    next = /\b(?:class|classroom|homework|school)\b/.test(reply) ? topicFollowUps.School : continuePractice;
   } else if (/^what (?:kind of (?:bird|pet|animal)|do you like about (?:dogs|cats|rabbits)|caught your eye about that animal|makes .* your choice|matters most to you when you choose a pet)\b/.test(asks)
       && freeAnswer(reply)) {
     answer = 'I see what you mean.';
@@ -524,7 +556,7 @@ function lunchFollowUp(text, previous, input, scope) {
     if (/^where(?: (?:can|could|should|will|do|would) we (?:meet|eat|have lunch))?$/.test(text)) {
       return planTime(sharedLunchPlace ? 'We picked ' + sharedLunchPlace + '.' : 'We could meet at the canteen.');
     }
-    if (!question && (scheduleAnswer.test(text) || timeAnswer.test(text) && !placeAnswer.test(text))) {
+    if (!question && (clockValue.test(input) || !invalidClock.test(input) && (scheduleAnswer.test(text) || timeAnswer.test(text) && !placeAnswer.test(text)))) {
       return { ...follow('That works for me. What do you usually do after lunch?', ['lunch', 'time', 'what'],
         ['I read a book', 'I go back to class'], 'lunch-after'), details: { sharedLunchTime: displayValue(input) } };
     }
@@ -575,7 +607,7 @@ function lunchFollowUp(text, previous, input, scope) {
       'lunch-company', { place: /canteen|cafeteria/.test(location) ? 'school' : location });
   }
   const companion = companionAnswer.exec(text)?.[1];
-  const alone = soloAnswer.test(text) || /^(?:no one|nobody)$/.test(text);
+  const alone = soloAnswer.test(text) || soloCompanion.test(text);
   const company = text.replace(/^(?:(?:i|we) (?:usually |often )?(?:eat|have lunch|sit) )?(?:with|next to) /, '')
     .replace(/^(?:she is|he is|shes|hes|its|it is) /, '');
   if (['lunch-food', 'lunch-drinks', 'lunch-company'].includes(exchange) &&
@@ -590,9 +622,11 @@ function lunchFollowUp(text, previous, input, scope) {
   if ((exchange === 'lunch-food' || exchange === 'lunch-drinks') && /^(?:at school|in (?:the |our )?(?:cafeteria|canteen))$/.test(text)) {
     return follow('Oh, you eat at school. ' + prompt, previous.signIds, previous.choices, exchange, { place: 'school' });
   }
-  if (exchange === 'lunch-time' && !question && (scheduleAnswer.test(text) || timeAnswer.test(text))) {
+  if (exchange === 'lunch-time' && !question && (clockValue.test(input) || !invalidClock.test(input) && (scheduleAnswer.test(text) || timeAnswer.test(text)))) {
     const time = text.replace(/^(?:(?:i|we) (?:usually |often )?(?:eat|have lunch|meet) )?(?:at |around |about )?/, '');
-    const reply = /^(?:before|after|during)\b/.test(time) ? 'Lunch ' + time + ' sounds good.' : 'That sounds like a good time for lunch.';
+    const clock = clockValue.exec(input)?.[0];
+    const reply = clock ? 'Got it. You usually have lunch at ' + clock + '.'
+      : /^(?:before|after|during)\b/.test(time) ? 'Lunch ' + time + ' sounds good.' : 'That sounds like a good time for lunch.';
     return follow(reply + ' What do you usually do after lunch?', ['lunch', 'time', 'what'],
       place === 'school' ? ['I go back to class', 'I read a book'] : ['I go home', 'I read a book'], 'lunch-after',
       { time: /\d:\d{2}/.test(input) ? displayValue(input) : time });
@@ -601,11 +635,16 @@ function lunchFollowUp(text, previous, input, scope) {
     if (/^(?:(?:i|we) (?:usually |often )?(?:like to )?)?(?:read(?:ing)?(?: (?:a |my )?books?)?|(?:a |my )?book)$/.test(text)) {
       return makeTurn('Reading after lunch sounds nice. What kind of book would you choose?', ['lunch', 'read', 'book'], [], 'school-book');
     }
-    if (/^(?:(?:i|we) (?:usually )?(?:go |head )?(?:back )?to )?(?:class|school)$/.test(text)) {
-      return makeTurn('Back to class after lunch. What do you like learning in class?', ['lunch', 'class', 'learn'], ['Reading', 'Writing'], 'school-book');
+    if (classroomRoutine.test(text)) {
+      return makeTurn('Back to class after lunch. What do you enjoy learning about?', ['lunch', 'class', 'learn'],
+        ['Reading', 'Writing'], 'school-subject', { details: { afterLunch: 'go back to class' } });
     }
     if (/^(?:(?:i|we) (?:usually )?(?:go|head|am going) )?(?:back )?home$/.test(text)) {
       return makeTurn('Heading home after lunch sounds nice. Will you be back soon?', ['lunch', 'home', 'later'], ['Yes', 'Not today'], 'everyday-return');
+    }
+    if (freeAnswer(text) && /^(?:(?:i|we|ill|im) |(?:[a-z]+ing|[a-z]+ed)\b|(?:walk|rest|play|hang out|chat|relax|study|sleep|nap|go|sit|take|listen|check)\b)/.test(text)) {
+      return makeTurn('I see. That’s part of your after-lunch routine. ' + continuePractice[0], ['lunch', 'later', 'again'],
+        ['Another example', 'Change topic'], undefined, { details: { afterLunch: displayValue(input) } });
     }
   }
   if (exchange === 'lunch-food' && mealActivity.test(text)) {
@@ -613,9 +652,137 @@ function lunchFollowUp(text, previous, input, scope) {
   }
 }
 
+function flexibleReply(text, previous, input) {
+  const prompt = previous?.prompt;
+  const exchange = previous?.exchange;
+  const value = displayValue(input);
+  const clock = clockValue.exec(value)?.[0];
+  const askingForTime = timePrompt.test(prompt ?? '') || exchange === 'time-plans';
+  if (askingForTime && !clock && invalidClock.test(value) && !questionStart.test(text)) {
+    return { answer: 'What time did you mean? You can write it like 9:00 am.', prompt,
+      exchange, signIds: previous?.signIds, choices: previous?.choices, conversationContext: previous?.conversationContext };
+  }
+  if (['time-plans', 'time-hour'].includes(exchange) && clock && !questionStart.test(text)) {
+    return makeTurn('We can meet at ' + clock + ' for our practice. Where would you like to meet?', ['time', 'where'],
+      [], 'time-place', { details: { meetingTime: value } });
+  }
+  if ((exchange === 'needs-repeat' || /^What would make it easier\b/i.test(prompt ?? '')) && freeAnswer(text)
+      && /\b(?:written|picture|examples?|subtitles?|captions?|text|video|demonstration)\b/.test(text)) {
+    return makeTurn('We can look at the meaning and examples in the Sign Library. Which sign would you like to look at first?',
+      ['help', 'what'], [], 'needs-repeat');
+  }
+  if (prompt === latePrompt || (!prompt && exchange === 'time-late')) {
+    const reply = text.replace(/^(?:(?:please|lets|we (?:can|could|should|will)) |(?:can|could|would) you (?=(?:text|message|call|tell|wait)\b))/, '');
+    if (!freeAnswer(reply) && !/^tell me\b/.test(reply)) return;
+    let acknowledgment, signs;
+    if (/\b(?:pay(?:s|ing)? for|buy(?:s|ing)?|treat(?:s|ing)? (?:us|you|me))\b.*\b(?:lunch|food|meal|snacks?|dinner)\b/.test(reply)
+        || /\b(?:the )?(?:late|last) (?:one|person) pays\b/.test(reply)) {
+      acknowledgment = /\b(?:i|ill|you|youll|we|well|dont|wont|shouldnt)\b/.test(reply)
+        ? 'We can use that lunch idea in our practice.'
+        : 'Okay, whoever’s late can buy lunch in our practice chat.';
+      signs = ['lunch', 'time'];
+    } else if (/\b(?:text|message|call|tell|notify|let (?:me|you|each other) know)\b/.test(reply)) {
+      acknowledgment = 'Good idea. We can let each other know if we’re running late.';
+      signs = ['late', 'time'];
+    } else if (/\b(?:reschedule|cancel|another (?:day|time)|a different (?:day|time))\b/.test(reply)) {
+      acknowledgment = 'Okay, we can pick another time if we need to.';
+      signs = ['later', 'time'];
+    } else if (/\b(?:dont|wont|shouldnt) wait\b/.test(reply)) {
+      acknowledgment = 'Okay, whoever gets there first can go ahead.';
+      signs = ['go', 'late'];
+    } else if (/\b(?:wait|stay|give .* minutes?)\b/.test(reply)) {
+      acknowledgment = 'Okay, we can wait a little if one of us is late.';
+      signs = ['wait', 'time'];
+    } else if (/\b(?:start|go ahead|begin|go without|carry on)\b/.test(reply)) {
+      acknowledgment = 'Okay, whoever gets there first can start.';
+      signs = ['go', 'time'];
+    } else if (/^(?:i|ill|if|the person|whoever|take|ask|leave|meet|stay|come)\b/.test(reply)) {
+      acknowledgment = 'We can use that as our plan if one of us is late.';
+      signs = ['late', 'time'];
+    }
+    if (acknowledgment) return makeTurn(acknowledgment + ' ' + continuePractice[0], [...signs, 'again'],
+      ['Another example', 'Change topic'], undefined, { details: { meetingLatePlan: value } });
+    return;
+  }
+
+  if (exchange === 'school-help' && /^Is it the reading or the writing/i.test(prompt ?? '')) {
+    if (bothOptions.test(text) || /\breading and writing\b|\bwriting and reading\b/.test(text)) {
+      return makeTurn('We can work on both. Which part was hard to understand?', ['read', 'write', 'help']);
+    }
+    if (/\b(?:neither|maths?|science|homework|assignment)\b/.test(text) && freeAnswer(text) && !/\b(?:reading|writing)\b/.test(text)) {
+      return makeTurn('We can start with the part you need help with. Which part was hard to understand?', ['homework', 'help']);
+    }
+    if (/^(?:it (?:is|was)|its) (?:mostly|mainly|the) /.test(text)) {
+      if (/\bwriting\b/.test(text)) return makeTurn('Let’s start with a short note. What do you want it to say?', ['write', 'help'], [], 'school-writing');
+      if (/\breading\b/.test(text)) return makeTurn('Let’s look at the book together. Which part was hard to understand?', ['read', 'book', 'understand']);
+    }
+  }
+  if (exchange === 'holiday-plans' && /^Would you rather visit /i.test(prompt ?? '')
+      && (freeAnswer(text) || /^have a (?:quiet |small )?(?:picnic|meal|party)\b/.test(text))) {
+    if (bothOptions.test(text) || /\bvisit\b.*\bparty\b|\bparty\b.*\bvisit\b/.test(text)) {
+      return makeTurn('You could visit family and have a celebration. When would you go?', ['visit', 'celebrate', 'when'],
+        [], 'holiday-plan-time', { details: { holidayPlan: 'a family visit and a celebration' } });
+    }
+    if (/\b(?:stay(?:ing)? (?:at )?home|at home|picnic|travel(?:ing)?|watch(?:ing)?|rest(?:ing)?|go out|cook(?:ing)?)\b/.test(text)) {
+      return makeTurn('That sounds like a nice way to spend the holiday. When would you do that?', ['holiday', 'when'],
+        [], 'holiday-plan-time', { details: { holidayPlan: value } });
+    }
+  }
+  if (exchange === 'holiday-plan-time' && (scheduleAnswer.test(text) || timeAnswer.test(text) && !placeAnswer.test(text))) {
+    return makeTurn('That time works for the holiday plan. ' + continuePractice[0], ['holiday', 'when', 'again'],
+      ['Another example', 'Change topic'], undefined, { details: { holidayPlanTime: value } });
+  }
+  if (exchange === 'care-baby' && /\bmilk\b.*\bnap\b/i.test(prompt ?? '')) {
+    if (/\b(?:diaper|nappy|diapers)\b/.test(text) && !questionStart.test(text)) {
+      return makeTurn('We can check the diaper first. Could you hold the baby?', ['baby', 'hold'], [], 'care-hold',
+        { details: { careChoice: 'check the diaper first' } });
+    }
+    if (bothOptions.test(text) || /\bmilk\b.*\b(?:then|and)\b.*\b(?:nap|sleep)\b/.test(text)) {
+      return makeTurn('We can start with milk and then let the baby nap. Could you hold the baby?', ['milk', 'nap', 'hold'], [], 'care-hold',
+        { details: { careChoice: 'milk, then a nap' } });
+    }
+    if (/\b(?:nap|sleep)\b.*\b(?:then|and)\b.*\bmilk\b/.test(text)) {
+      return makeTurn('We can let the baby nap first and get the milk ready later. Could you hold the baby?', ['nap', 'milk', 'hold'], [], 'care-hold',
+        { details: { careChoice: 'a nap, then milk' } });
+    }
+    if (/\b(?:no|not|skip|dont need) (?:the )?milk\b.*\b(?:nap|sleep)\b/.test(text)) {
+      return makeTurn('We can let the baby sleep. Would you like me to hold them for a minute?', ['nap', 'sleep', 'hold'], [], 'care-hold',
+        { details: { careChoice: 'a nap' } });
+    }
+  }
+  if (exchange === 'numbers-count' && /^Which would you choose\?$/i.test(prompt ?? '')
+      && (bothOptions.test(text) || /^(?:the (?:books|cups)|books and cups|cups and books|(?:a few |some )?(?:pencils?|pens?|chairs?|tables?|apples?|bottles?))$/.test(text))) {
+    const label = bothOptions.test(text) ? 'books and cups' : value.toLowerCase().replace(/^the /, '');
+    return makeTurn('Let’s count ' + label + '. One, then two. What number comes next?', ['number-1', 'number-2'], [], 'count-next');
+  }
+}
+
+const reciprocalQuestion = /^(?:and you|(?:what|how) about you|what do you (?:think|like|prefer)(?: (?:about it|then))?)$/;
+
+function reciprocalReply(text, previous, scope) {
+  if (!reciprocalQuestion.test(text)) return;
+  const prompt = normalizeQuestion(previous?.prompt ?? '');
+  if (prompt && (previous?.exchange === 'lunch-drinks' || /^what .*\bdrink\b.*\blunch\b/.test(prompt))) {
+    return makeTurn('I’d have water with lunch. ' + previous.prompt, ['water', 'drink', 'lunch'], previous.choices,
+      previous.exchange, { conversationContext: previous.conversationContext });
+  }
+  if (prompt && (previous?.exchange === 'lunch-food' || /^what .*\b(?:bring|eat|have)\b.*\blunch\b/.test(prompt))) {
+    return makeTurn('I’d bring rice. ' + previous.prompt, ['rice', 'eat', 'lunch'], previous.choices,
+      previous.exchange, { conversationContext: previous.conversationContext });
+  }
+  if (previous?.exchange === 'school-activity' && schoolActivityPrompt.test(prompt)) {
+    return makeTurn('I like reading at school. ' + previous.prompt, ['read', 'school'], previous.choices, previous.exchange);
+  }
+  if (scope.includes('Holidays') && previous?.exchange === 'holiday-plans' && /\b(?:holiday|party|visit)\b/.test(prompt)) {
+    return makeTurn('I’d visit my family. ' + previous.prompt, ['visit', 'family', 'holiday'], previous.choices, previous.exchange);
+  }
+}
+
 function categoryBridge(text, previous, scope, input) {
+  const reciprocal = reciprocalReply(text, previous, scope);
+  if (reciprocal) return reciprocal;
   if (previous?.prompt === studyPartnerPrompt || (!previous?.prompt && previous?.exchange === 'school-partner')) {
-    if (soloAnswer.test(text) || /^(?:no one|nobody|with no one|with nobody)$/.test(text)) {
+    if (soloAnswer.test(text) || soloCompanion.test(text) || /^with (?:no one|nobody)$/.test(text)) {
       return makeTurn('I like a little quiet when I’m learning, too. ' + workPrompt, ['learn', 'what'], [], undefined,
         { details: { studyCompanion: 'on my own' } });
     }
@@ -630,6 +797,8 @@ function categoryBridge(text, previous, scope, input) {
         ['student', 'help', 'homework'], [], undefined, { details: { studyCompanion } });
     }
   }
+  const contextual = flexibleReply(text, previous, input);
+  if (contextual) return contextual;
   const lunch = lunchFollowUp(text, previous, input, scope);
   if (lunch) return lunch;
   const mealQuestion = text.replace(/(?: (?:yet|already|today|at school))+$/, '');
@@ -726,7 +895,7 @@ function categoryBridge(text, previous, scope, input) {
 }
 
 export function connectedReply(text, previous, scope, input = text) {
-  if (/\b(?:sign for|how (?:do|can|should) i sign|in (?:fsl|asl|sign language)|fingerspell)\b/.test(text)) return;
+  if (exampleRequest.test(text) || /\b(?:sign for|how (?:do|can|should) i sign|in (?:fsl|asl|sign language)|fingerspell)\b/.test(text)) return;
   const shortAnswer = text.replace(/^(?:well |actually |i mean |i meant |i think (?:its |it is )?|it (?:should|might|would) be )+/, '');
   const answer = withoutFrequencyAside(shortAnswer);
   const bridge = categoryBridge(answer, previous, scope, input);
@@ -737,6 +906,16 @@ export function connectedReply(text, previous, scope, input = text) {
   const own = seen?.[2] ?? text.match(/^(?:i (?:have|want|like|prefer|love|would get|would choose)|id (?:get|choose|like|want)) (?:a |an |my )?([a-z]+)(?: instead)?$/)?.[1];
   const animal = animalNames.get(alternative ?? own ?? text);
   const pet = previous?.pet;
+  const askedAnimal = animalNames.get(animalLiking.exec(text)?.[1]);
+  if (askedAnimal && (pet || scope.includes('Animals') || !previous?.prompt)) {
+    const label = askedAnimal.word.toLowerCase();
+    const plural = label === 'fish' ? label : label + 's';
+    const answer = 'I do like ' + plural + '.' + (pet === 'cat' && askedAnimal.id !== pet ? ' I’d still choose a cat as a pet.' : '');
+    const next = previous?.details?.['animalPreference-' + askedAnimal.id]
+      ? 'Would you like to practice the sign for ' + label + '?' : 'What do you like about ' + plural + '?';
+    return makeTurn(answer + ' ' + next, [askedAnimal.id, 'what'], [], 'pets',
+      { topic: 'Animals', scene: undefined, pet, discussedAnimal: askedAnimal.id });
+  }
   const giftAnimal = animalNames.get(text.match(/\b(cat|dog|rabbit)\b/)?.[1]);
   if ((scope.includes('Animals') || pet || previous?.discussedAnimal) && (giftAnimal || /\bpet\b/.test(text))
     && /\bgift\b/.test(text) && /\b(?:christmas|birthday|holiday)\b/.test(text)) {
@@ -831,11 +1010,26 @@ export function connectedReply(text, previous, scope, input = text) {
   if (previous?.exchange === 'animal-duration' && /^(?:yes|no|not long|a (?:little )?while|(?:about |around )?[0-9]+ minutes?)$/.test(text)) {
     return makeTurn('I’d like to see that someday. Do you have a pet?', [previous.discussedAnimal, 'when'], ['Yes', 'No'], 'pet-have');
   }
-  const quality = text.match(/\b(friendly|playful|quiet|cute)\b/)?.[1];
-  if (pet && previous?.discussedAnimal && quality && /^(?:they(?:re| are)|i (?:like|love) (?:how|them because)|because)\b/.test(text)) {
-    return makeTurn('I can see why you like that. A ' + animalNames.get(previous.discussedAnimal).word.toLowerCase()
-      + ' that’s ' + quality + ' sounds like good company. Would you like to practice the two animal signs together?',
-    [previous.discussedAnimal, pet], ['Can we compare them?', 'Why a cat?'], 'pets', { pet, discussedAnimal: previous.discussedAnimal });
+  const discussed = animalNames.get(previous?.discussedAnimal);
+  const likesPrompt = /^what (?:do you like about|makes .* your choice|matters most to you when you choose)\b/.test(normalizeQuestion(previous?.prompt ?? ''));
+  if (discussed && likesPrompt && reciprocalQuestion.test(text)) {
+    const answer = discussed.id === 'cat' ? 'I like how quiet cats can be.' : discussed.id === 'dog'
+      ? 'I like how excited dogs get when it’s time for a walk.' : 'I like watching animals play.';
+    return makeTurn(answer + ' ' + previous.prompt, [discussed.id, 'what'], previous.choices, 'pets',
+      { pet, discussedAnimal: discussed.id });
+  }
+  if (discussed && likesPrompt && !questionStart.test(text) && !reciprocalQuestion.test(text) && freeAnswer(text)) {
+    const label = discussed.word.toLowerCase();
+    const trait = animalTraits.find(([, matches]) => matches.test(text))?.[0];
+    const canDescribeTrait = trait && !/\b(?:not|dont|arent|isnt|never|cant)\b/.test(text);
+    const acknowledgment = canDescribeTrait ? 'A ' + label + ' that’s ' + trait + ' sounds like good company.'
+      : 'I see what you like about ' + (label === 'fish' ? label : label + 's') + '.';
+    const compare = pet && pet !== discussed.id;
+    const next = compare ? 'Would you like to practice the two animal signs together?' :
+      'Would you like to practice the sign for ' + label + '?';
+    return makeTurn(acknowledgment + ' ' + next, compare ? [discussed.id, pet] : [discussed.id],
+      compare ? ['Can we compare them?', 'Why a cat?'] : ['Show me the signs'], 'pets',
+      { pet, discussedAnimal: discussed.id, details: { ['animalPreference-' + discussed.id]: displayValue(input) } });
   }
   if (pet && previous?.discussedAnimal && previous.discussedAnimal !== pet
       && /\b(?:compare|difference between|practice (?:them|(?:the )?two))\b/.test(text)) {
@@ -857,6 +1051,7 @@ export function connectedReply(text, previous, scope, input = text) {
   const openConversation = !previous?.exchange && !previous?.conversationContext && !previous?.prompt
     && !previous?.showSign && !previous?.replySign;
   const active = exchanges.find(([, category, pattern]) => (openConversation || scope.includes(category)
+    || category === 'Feelings' && /^(?:i feel|im feeling|i am feeling)\b/.test(text)
     || ['Greetings', 'Needs', 'Questions & Answers'].includes(category)) && pattern.test(text));
   if (active) {
     const [id, category, , answer, signs, choices] = active;

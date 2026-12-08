@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { messengerReply, openingTurn, shokoReplyParts, shokoStartsTopic, userTurnMedia } from './index.mjs';
+import { messengerReply, openingTurn, replySuggestions, shokoReplyParts, shokoStartsTopic, userTurnMedia } from './index.mjs';
 import { browseTopics, catalog, examplesFor, topicLabel } from '../library/sign-examples.mjs';
 import { conversationDrafts, draftForLine } from './clips.mjs';
 import { access, readFile, readdir } from 'node:fs/promises';
@@ -235,7 +235,8 @@ test('the new routine and holiday lines carry a conversation past the first answ
     routine = messengerReply(reply, routine);
     assert.equal(routine.topic, 'Time');
   }
-  assert.match(routine.answer, /same place as usual/);
+  assert.match(routine.answer, /let each other know if we’re running late/);
+  assert.equal(routine.details.meetingPlace, 'At school');
   let holiday = messengerReply('How do you celebrate Christmas?', { topic: 'Holidays' });
   for (const reply of ['I’d rather visit family', 'Yes I would', 'I’d give it to my sister.', 'After the celebration']) {
     holiday = messengerReply(reply, holiday);
@@ -297,6 +298,37 @@ test('No answers Shoko’s question and still sends the No clip; Why asks about 
   const sister = messengerReply('She’s my sister', no);
   assert.equal(sister.entryId, 'sister');
   assert.match(sister.answer, /your sister/);
+});
+
+test('Why explains the current question and leaves room to continue the same conversation', () => {
+  const example = { topic: 'Animals', entryId: 'cat', example: 1, showSign: true };
+  const confirmed = messengerReply('Yes', example, 'yes');
+  assert.equal(confirmed.prompt, 'What do you like about your cat?');
+  assert.equal(confirmed.discussedAnimal, 'cat');
+  const saved = { ...confirmed, answer: 'Oh, you do! What do you like about them?',
+    prompt: 'What do you like about them?', discussedAnimal: undefined, choices: undefined };
+  for (const previous of [confirmed, saved]) {
+    for (const question of ['Why?', 'Why do you ask?', 'How come?']) {
+      const explanation = messengerReply(question, previous, question === 'Why?' ? 'why' : undefined);
+      assert.match(explanation.answer, /what you like about your cat/i);
+      assert.equal(explanation.prompt, confirmed.prompt);
+      assert.equal(explanation.discussedAnimal, 'cat');
+      assert.deepEqual(explanation.choices, ['They’re playful', 'They’re calm']);
+      assert.doesNotMatch(explanation.answer, /take the next turn|another example/i);
+      const continuation = messengerReply('Their cuteness', explanation);
+      assert.match(continuation.answer, /cat that’s cute/);
+      assert.equal(continuation.details['animalPreference-cat'], 'Their cuteness');
+    }
+  }
+  assert.equal(messengerReply('Another example', confirmed).showSign, true);
+  for (const [topic, explanation, continuation] of [['School', /interests you at school/, 'Reading'],
+    ['Food', /like to drink/, 'Yes'], ['Feelings', /how you’re doing/, 'Pretty good']]) {
+    const started = messengerReply('Let’s talk about ' + topic, openingTurn);
+    const why = messengerReply('Why?', started);
+    assert.match(why.answer, explanation);
+    assert.equal(why.prompt, started.prompt);
+    assert.notEqual(messengerReply(continuation, why).prompt, started.prompt);
+  }
 });
 
 test('typed short replies show the matching library sign while keeping the original wording', () => {
@@ -865,7 +897,7 @@ test('a cross-category reply can lead to another connected scene without changin
 test('naturally worded exchanges keep their thread across follow-up turns', () => {
   const cases = [
     ['Daily life', 'daily-life', [['What do you usually have for lunch?', /rice for lunch/], ['I normally eat rice', /what do you usually like to drink/i], ['What do you drink with lunch?', /water with lunch/]]],
-    ['Time and routines', 'time-routines', [['Could we meet early tomorrow?', /morning work/], ['In the morning would be good', /where would you like to meet/i], ['Let’s meet at my house', /if one of us is late/], ['If you’re late let me know', /same place/], ['Yes, same place', /see you next time/i]]],
+    ['Time and routines', 'time-routines', [['Could we meet early tomorrow?', /morning work/], ['In the morning would be good', /where would you like to meet/i], ['Let’s meet at my house', /if one of us is late/], ['If you’re late let me know', /let each other know/], ['What did I say about being late?', /you suggested.*let me know/i]]],
     ['Everyday', 'Everyday', [['I need to head home now', /would you like me to wait/i], ['Could you wait for me?', /wait here/], ['I’ll be back in a bit', /see you when you get back/i]]],
     ['Classroom', 'School', [['I could use a hand with my homework', /reading or the writing/], ['I’m stuck on the writing part', /short note/], ['I want to write about my family', /people in your note/], ['My sister', /start by saying who they are/]]],
     ['Holidays', 'Holidays', [['What do you like doing for New Year?', /visit someone/], ['I’d love to visit my cousins', /bring a gift/], ['I would bring a little gift', /who would the gift be for/i], ['For my mom', /before or after/], ['Before the party', /what would you like to say/i]]],
@@ -1171,6 +1203,211 @@ test('a lunch invitation gets a direct reply without replacing the earlier lunch
 
 const losesConversation = /didn’t catch your answer|outside the topics|what do you mean\?|are you asking about the photo, or someone in it\?|do you mean the sign for /i;
 
+test('Messenger distinguishes learning interests, requests and negation without changing the sent wording', () => {
+  const cases = [
+    ['Mahilig akong mag-aral', /enjoy learning/, 'School'],
+    ['I love studying', /enjoy learning/, 'School'],
+    ['I enjoy learing', /enjoy learning/, 'School'],
+    ['I’m keen on acquiring knowledge', /enjoy learning/, 'School'],
+    ['Can you help me study?', /Which part would you like help with/, 'School'],
+    ['Ayaw kong mag-aral', /talk about something else/, 'School'],
+    ['I wish I liked studying', /find something you enjoy learning/, 'School'],
+    ['Do you like studying?', /I enjoy learning new signs/, 'School'],
+    ['Pagod ako', /take a short break/, 'Feelings'],
+  ];
+  for (const [input, expected, topic] of cases) {
+    const turn = messengerReply(input, openingTurn);
+    assert.equal(turn.question, input);
+    assert.equal(turn.topic, topic);
+    assert.match(turn.answer, expected, input);
+    assert.equal(turn.details.learningSubject, undefined);
+  }
+  const tired = messengerReply('Pagod ako', openingTurn);
+  assert.match(messengerReply('Pag-usapan natin', tired).answer, /What happened/);
+  const pets = messengerReply('Pwede ba tayong mag-usap tungkol sa mga hayop?', openingTurn);
+  assert.equal(pets.topic, 'Animals');
+  const yes = messengerReply('Oo', pets);
+  assert.equal(userTurnMedia(yes, pets).entry?.id, 'yes');
+  assert.match(messengerReply('Aso', yes).answer, /a dog/);
+  assert.equal(messengerReply('Paano mag-sign ng pusa?', pets).entryId, 'cat');
+});
+
+test('Messenger resolves language choices and corrections across saved turns without carrying them into a new topic', () => {
+  const goal = messengerReply('Gusto kong matuto ng programming.', openingTurn);
+  assert.match(goal.answer, /Which programming language/);
+  const ambiguous = messengerReply('Maybe Python or JavaScript?', goal);
+  assert.match(ambiguous.answer, /Which one would you like to start with/);
+  assert.equal(ambiguous.details.learningSubject, 'programming');
+  const language = messengerReply('Python', JSON.parse(JSON.stringify(ambiguous)));
+  assert.equal(language.details.learningSubject, 'Python');
+  const project = messengerReply('A small calculator', language);
+  assert.equal(project.details.learningProject, 'A small calculator');
+  const corrected = messengerReply('Actually, I meant Java.', project);
+  assert.equal(corrected.details.learningSubject, 'Java');
+  assert.equal(corrected.details.learningProject, null);
+  assert.match(corrected.answer, /You meant Java/);
+  assert.match(messengerReply('Pagod ako', corrected).answer, /take a short break/);
+  const proposed = messengerReply('How about JavaScript?', corrected);
+  assert.equal(proposed.details.learningSubject, 'JavaScript');
+  const holiday = messengerReply('Can we talk about Holidays?', proposed);
+  assert.equal(holiday.topic, 'Holidays');
+  assert.equal(holiday.learning, undefined);
+  assert.doesNotMatch(messengerReply('Python', holiday).answer, /is the language you have in mind/);
+});
+
+test('clock formats normalize consistently for lunch, meetings and other timed practice', () => {
+  const lunch = messengerReply('Lunch', { topic: 'Time' });
+  const meeting = messengerReply('Can we meet tomorrow?', openingTurn);
+  for (const [input, time] of [['9am', '9:00 am'], ['9:00am', '9:00 am'], ['9:00 am', '9:00 am'], ['09 AM', '9:00 am'],
+    ['9 a.m.', '9:00 am'], ['How about 9am?', '9:00 am'], ['11:00am', '11:00 am'], ['13:05', '1:05 pm'], ['00:15', '12:15 am'], ['9:30pm', '9:30 pm']]) {
+    const meal = messengerReply(input, lunch);
+    assert.ok(meal.answer.includes('Lunch is at ' + time), input);
+    assert.equal(meal.details.lunchTime, time, input);
+    assert.equal(meal.question, input);
+    const scheduled = messengerReply(input, meeting);
+    assert.ok(scheduled.answer.includes('meet at ' + time), input);
+    assert.equal(scheduled.details.meetingTime, time);
+    assert.equal(scheduled.prompt, 'Where would you like to meet?');
+  }
+  for (const input of ['11:60am', '13am', '24:30', '9:5am']) {
+    assert.equal(messengerReply(input, lunch).details.lunchTime, undefined);
+    assert.match(messengerReply(input, lunch).answer, /write it like 9:00 am/);
+  }
+  const food = ['Did you eat lunch?', 'Rice', 'Water', 'Just me'].reduce((turn, input) => messengerReply(input, turn), lunch);
+  const timetable = messengerReply('11:30am', food);
+  assert.match(timetable.answer, /lunch at 11:30 am/);
+  assert.equal(timetable.details.lunchTime, '11:30 am');
+  const invite = messengerReply('Want to eat together?', timetable);
+  const shared = messengerReply('12pm', invite);
+  assert.equal(shared.details.sharedLunchTime, '12:00 pm');
+  assert.equal(shared.details.lunchTime, '11:30 am');
+});
+
+test('short affirmations use the Yes sign and keep practice on the current topic', () => {
+  const practice = { topic: 'Time', answer: 'Would you like to keep practicing?', signIds: ['lunch', 'time'] };
+  for (const input of ['Sure', 'Yeah', 'Yep', 'Of course', 'Yes']) {
+    const turn = messengerReply(input, practice);
+    assert.equal(turn.question, input);
+    assert.equal(userTurnMedia(turn, practice).entry?.id, 'yes');
+    assert.equal(turn.topic, 'Time');
+    assert.equal(turn.entryId, 'time');
+  }
+  for (const input of ['Are you sure?', 'Sure?', 'I’m not sure']) {
+    assert.notEqual(userTurnMedia(messengerReply(input, practice), practice).entry?.id, 'yes');
+  }
+  const where = messengerReply('Morning', messengerReply('Can we meet tomorrow?', openingTurn));
+  const sure = messengerReply('Sure', where);
+  assert.equal(userTurnMedia(sure, where).entry?.id, 'yes');
+  assert.equal(sure.prompt, where.prompt);
+  assert.equal(sure.details.meetingPlace, undefined);
+});
+
+test('Shoko follows animal preferences and answers reciprocal questions in the active topic', () => {
+  const animals = messengerReply('Let’s talk about Animals', openingTurn);
+  const pet = messengerReply('What pet would you get?', animals);
+  const cat = messengerReply('Cat', pet);
+  for (const input of ['Their cuteness', 'Because they’re adorable', 'They look so cute']) {
+    const preference = messengerReply(input, cat);
+    assert.match(preference.answer, /cat that’s cute/i, input);
+    assert.equal(preference.details['animalPreference-cat'], input);
+    assert.doesNotMatch(preference.answer, /have you seen one/i);
+    assert.equal(messengerReply('Sure', preference).entryId, 'cat');
+  }
+  for (const input of ["Don't you like dog?", 'Do you like dogs too?', 'You don’t really like dogs?']) {
+    const answer = messengerReply(input, pet);
+    assert.match(answer.answer, /I do like dogs.*still choose a cat/, input);
+    assert.equal(answer.discussedAnimal, 'dog');
+    assert.equal(answer.details.petChoice, undefined);
+  }
+  const reciprocal = [
+    [messengerReply('What did you bring for lunch?', { topic: 'Food' }), /rice/i],
+    [messengerReply('Ramen', messengerReply('Did you eat lunch?', openingTurn)), /water with lunch/i],
+    [messengerReply('Let’s talk about School', openingTurn), /(?:like|pick) reading/i],
+    [messengerReply('Let’s talk about Holidays', openingTurn), /visit my family/i],
+  ];
+  for (const [turn, expected] of reciprocal) {
+    assert.match(messengerReply('What about you?', turn).answer, expected);
+  }
+});
+
+test('Time and Food acknowledge the late-arrival plan and follow the after-lunch activity', () => {
+  const plans = messengerReply('Can we meet tomorrow?', openingTurn);
+  const classroom = messengerReply('classroom', messengerReply('Morning', plans));
+  assert.match(classroom.prompt, /if one of us is late/);
+  const restored = JSON.parse(JSON.stringify(classroom));
+  for (const [input, expected] of [
+    ['pay for the lunch if late', /whoever’s late can buy lunch/], ['Text me', /let each other know/],
+    ['Tell me if you’re late.', /let each other know/], ['Can you call me?', /let each other know/],
+    ['We can reschedule', /pick another time/], ['Whoever is there should start', /can start/],
+    ['Wait ten minutes', /wait a little/], ['Don’t wait if I’m late', /can go ahead/],
+  ]) {
+    const next = messengerReply(input, restored);
+    assert.match(next.answer, expected, input);
+    assert.equal(next.details.meetingPlace, 'classroom');
+    assert.equal(next.details.meetingTime, 'Morning');
+    assert.equal(next.details.meetingLatePlan, input.replace(/[.!?]+$/, ''));
+    assert.doesNotMatch(next.answer, /where would you like to meet|same place|who will you/i);
+  }
+  assert.equal(messengerReply('How do black holes form?', restored).details.meetingLatePlan, undefined);
+  const afterLunch = ['Did you already take lunch?', 'Rice', 'Water', 'Just me', 'Noon']
+    .reduce((turn, input) => messengerReply(input, turn), plans);
+  assert.equal(afterLunch.prompt, 'What do you usually do after lunch?');
+  for (const input of ['Go to classroom usually', 'Usually back to the classroom', 'I usually head back to my classroom']) {
+    const next = messengerReply(input, afterLunch);
+    assert.match(next.prompt, /what do you enjoy learning about/i, input);
+    assert.equal(next.details.afterLunch, 'go back to class');
+    assert.match(messengerReply('Programming', next).answer, /programming/i);
+  }
+  for (const input of ['I take a nap', 'I walk around campus', 'Chat with my friends']) {
+    const next = messengerReply(input, afterLunch);
+    assert.doesNotMatch(next.answer, /who will you do that with|didn’t catch/i, input);
+    assert.equal(next.details.afterLunch, input);
+    assert.equal(next.details.lunchCompanion, 'alone');
+  }
+  const saved = { topic: 'Time', answer: 'Who will you do that with?', prompt: 'Who will you do that with?' };
+  assert.match(messengerReply('only myself', saved).answer, /on your own/);
+});
+
+test('scripted prompts across topics can accept alternatives and answers that combine the choices', () => {
+  const cases = [
+    ['School', 'Is it the reading or the writing that you need help with?', 'school-help', [
+      ['Both', /work on both/], ['Neither, it’s the math', /part you need help with/], ['It is mostly the writing', /start with a short note/],
+    ]],
+    ['Holidays', 'Would you rather visit family or have a party?', 'holiday-plans', [
+      ['Both', /visit family and have a celebration/], ['A quiet day at home', /nice way to spend the holiday/], ['Have a picnic', /when would you do that/i],
+    ]],
+    ['Baby & Care', 'Do you think it’s time for milk or a nap?', 'care-baby', [
+      ['Both', /start with milk.*nap/], ['A nap first, then milk', /nap first.*milk.*later/], ['No milk, a nap instead', /let the baby sleep/],
+      ['Maybe change the diaper', /check the diaper first/],
+    ]],
+    ['Numbers', 'Which would you choose?', 'numbers-count', [
+      ['Both', /count books and cups/], ['Pencils', /count pencils/], ['The books', /count books/],
+    ]],
+    ['Animals', 'What was it doing when you saw it?', undefined, [
+      ['Digging', /when did you see it/i], ['Roaming around the garden', /when did you see it/i],
+    ]],
+    ['Needs', 'What would make it easier for you?', undefined, [
+      ['A written example', /meaning and examples/], ['Captions', /meaning and examples/],
+    ]],
+    ['Everyday', 'What are you doing tomorrow?', undefined, [
+      ['Work alone', /thanks for telling me/i], ['I’m going shopping with my sister', /thanks for telling me/i],
+    ]],
+  ];
+  for (const [topic, prompt, exchange, answers] of cases) {
+    for (const [input, expected] of answers) {
+      const reply = messengerReply(input, { topic, exchange, prompt, answer: prompt });
+      assert.match(reply.answer, expected, topic + ' → ' + input);
+      assert.doesNotMatch(reply.answer, losesConversation);
+      assert.notEqual(reply.prompt, prompt);
+    }
+  }
+  const holiday = messengerReply('Both', messengerReply('Let’s talk about Holidays', openingTurn));
+  const planned = messengerReply('After lunch', holiday);
+  assert.equal(planned.details.holidayPlanTime, 'After lunch');
+  assert.equal(planned.details.holidayPlan, 'a family visit and a celebration');
+  assert.doesNotMatch(planned.answer, /who would you spend it with/i);
+});
+
 test('every library sentence and available chat phrase has a Sign Messenger reply', () => {
   const candidates = new Set(catalog.flatMap(examplesFor));
   for (const draft of conversationDrafts) {
@@ -1241,6 +1478,53 @@ test('Shoko’s suggested replies lead to working turns across the library topic
     }
   };
   for (const start of starts) follow(start, 7);
+});
+
+test('typing suggestions combine contextual chat phrases with matching Sign Library entries', () => {
+  const practice = { topic: 'Animals', answer: 'Would you like to keep practicing?', choices: ['Another example', 'Change topic'] };
+  const ready = 'I’ll let you know when I’m ready.';
+  const suggested = replySuggestions(practice);
+  assert.ok(suggested.some(({ text, kind }) => text === ready && kind === 'Chat phrase'));
+  assert.equal(suggested.filter(({ text }) => /example/i.test(text)).length, 1);
+  assert.equal(replySuggestions(practice, 'I’ll let')[0].text, ready);
+  assert.equal(replySuggestions(practice, 'ready')[0].text, ready);
+  assert.ok(userTurnMedia(messengerReply(ready, practice), practice).parts?.[0].clip);
+  assert.match(messengerReply(ready, practice).answer, /Take your time/);
+
+  const animal = messengerReply('What pet would you choose?', openingTurn);
+  const cat = replySuggestions(animal, 'cat');
+  assert.ok(cat.some(({ text, kind }) => text === 'Cat' && kind === 'Sign Library word'));
+  assert.ok(cat.some(({ kind }) => kind === 'Sign Library sentence'));
+  const dog = replySuggestions(animal, 'dog');
+  assert.ok(dog.some(({ text, kind }) => text === 'I’d choose a dog.' && kind === 'Chat phrase'));
+  assert.ok(dog.some(({ text }) => text === 'Dog'));
+
+  for (const [topic, phrase] of [['School', 'I enjoy reading at school.'], ['Holidays', 'I’d rather visit family.'],
+    ['Food', 'Yes, please.'], ['Feelings', 'I feel happy.'], ['Baby & Care', 'I think the baby needs milk.']]) {
+    const turn = messengerReply('Let’s talk about ' + topic, openingTurn);
+    assert.ok(replySuggestions(turn).some(({ text, kind }) => text === phrase && kind === 'Chat phrase'), topic);
+    assert.ok(replySuggestions(turn, 'This wording does not match a canned phrase').some(({ text }) => text === phrase), topic);
+  }
+  const switchTopic = { ...animal, pendingTopic: 'Holidays' };
+  assert.deepEqual(replySuggestions(switchTopic).map(({ text }) => text), ['Yes, let’s switch', 'Keep talking']);
+});
+
+test('the Feelings suggestions continue the current subject or let the learner pause', () => {
+  const start = messengerReply('Let’s talk about Feelings', openingTurn);
+  const tired = messengerReply('I feel tired.', start);
+  assert.deepEqual(replySuggestions(tired).slice(0, 2).map(({ text }) => text), ['Talk about it', 'Take a break']);
+  assert.ok(replySuggestions(tired, 'rea').slice(0, 2).some(({ text }) => text === 'Read'));
+  for (const input of ['Talk about it', 'Let’s talk about it', 'Could we talk about that?', 'I’d like to talk about what happened']) {
+    const next = messengerReply(input, tired);
+    assert.equal(next.topic, 'Feelings');
+    assert.equal(next.chooseTopic, undefined);
+    assert.equal(next.prompt, 'What happened?');
+    assert.match(messengerReply('I had an argument with a friend', next).answer, /How are you feeling about it now/);
+  }
+  assert.match(messengerReply('Take a break', tired).answer, /Take your time/);
+  const switchTopic = messengerReply('Can we talk about cars?', tired);
+  assert.equal(switchTopic.chooseTopic, true);
+  assert.deepEqual(replySuggestions(switchTopic, 'school'), [{ text: 'School', kind: 'Sign Library word' }]);
 });
 
 test('example and topic invitations show Shoko animations and accept both choices', () => {

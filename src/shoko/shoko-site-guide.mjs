@@ -89,6 +89,14 @@ function namedBrowseGroup(text) {
 const readyClips = firstHelloClips.filter(hasReviewedRecording);
 const quizReady = [firstHelloClips[0], firstHelloClips[2]].every(hasReviewedRecording);
 const siteReplies = {
+  objectives: ['The main objectives are to help beginners recognize everyday Filipino Sign Language (FSL) vocabulary, understand when to use signs, and practice short conversations. First Hello introduces basic exchanges. The Sign Library and Practice Notebook help you review, and Sign Messenger lets you try responding in context.', 'See the learning path', '/#curriculum'],
+  audience: ['Silent Gesture is designed for beginners who want to learn everyday Filipino Sign Language (FSL). If you’re just starting, try a short introduction in First Hello and review at your own pace.', 'Open First Hello', '/learn#first-hello'],
+  purpose: ['Silent Gesture helps beginners move from looking up individual signs to using them in everyday conversations. The Sign Library focuses on Filipino Sign Language (FSL). You can start with First Hello, try a practice activity, then use Sign Messenger for a simulated conversation.', 'See our approach', '/#approach'],
+  guidelines: ['Start at your own pace. When practicing with someone, get their attention, keep your hands and face visible, and ask how they prefer to communicate. Follow the language label on each clip. Use reviewed recordings for sign demonstrations and learn from Deaf educators.', 'See our approach', '/#approach'],
+  messenger: ['Open Practice and choose Sign Messenger, or use the link below. It’s a simulated chat for practicing everyday FSL conversations with Shoko. Type a reply, use a suggested phrase, or tap + to choose a sign.', 'Open Sign Messenger', '/sign-messenger'],
+  messengerClips: ['Use Replay to watch a clip again and Show meaning to read the line. Draft illustrations are awaiting FSL review. When a recording is pending, you can still read the meaning and use the available Sign Library examples.', 'Open Sign Messenger', '/sign-messenger'],
+  privacy: ['Your chat history is saved in this browser. You can clear it from the chat’s settings. The two chats keep separate histories, so clear each one you’ve used if you want to remove both.', 'Open Sign Messenger', '/sign-messenger'],
+  clearMessenger: ['In Sign Messenger, open the three-dot menu in the header, choose Clear conversation, and confirm. To clear this Ask Shoko chat, use the gear menu here.', 'Open Sign Messenger', '/sign-messenger'],
   overview: ['If you’re just getting started, I’d suggest First Hello. You can also look up a sign, read example sentences, or try flashcards and quizzes in the Practice Notebook.', 'Explore Learn', '/learn'],
   practice: ['You can practice in the Practice Notebook. Choose Fingerspelling, Sign Library words, or Conversation sentences to get started.', 'Open Practice Notebook', '/practice'],
   activities: ['Practice challenge has three sets. For Fingerspelling, try Flashcards, Multiple choice, or Type the letter. For words, try Match the meaning. For sentences, try Complete the sentence. Words and sentences also have video matching activities when there are enough reviewed clips.', 'See practice activities', round],
@@ -125,6 +133,14 @@ const siteReplies = {
 };
 
 const featureRules = [
+  ['objectives', /\b(?:objectives?|learning goals?)\b/, /\b(?:site|website|silent gesture)\b/, /^(?!.*\bpurpose\b)/],
+  ['audience', /\b(?:who (?:is|s|was).*\bfor|can beginners use|target audience|intended audience)\b/, /\b(?:site|website|silent gesture)\b/],
+  ['privacy', /\b(?:privacy|who can (?:see|read) (?:my |our )?(?:messages|chats)|where (?:is|are) (?:my )?(?:messages|chats|chat history) (?:saved|stored)|(?:save|store) (?:my )?(?:messages|chats|chat history)|is (?:my |this )?(?:chat|conversation) (?:private|saved))\b/],
+  ['clearMessenger', /\b(?:clear|delete|erase|reset)\b/, /\b(?:chat|conversation|messages|chat history)\b/],
+  ['messengerClips', /\b(?:sign messenger|messenger)\b/, /\b(?:meaning|replay|illustrations?|recordings?|videos?|animations?|clips?|pending)\b/],
+  ['messenger', /\b(?:sign messenger|signing (?:chat|messenger)|chat (?:for|to) practice signs?|(?:signs|conversations) (?:through|in) chat)\b|^(?:open |where is )?messenger$/],
+  ['guidelines', /^(?:(?:what (?:are|is) (?:the |your )?|tell me (?:about )?(?:the )?)?(?:rules|guidelines|etiquette))(?: (?:of|for|on) (?:silent gesture|(?:this|the) (?:site|website|chat)|using the site|practi[cs]ing|signing))?$|\b(?:site|website|signing|practice) (?:rules|guidelines|etiquette)\b/],
+  ['purpose', /\b(?:purpose|objectives?|goals?|mission|aim)s?\b.*\b(?:site|website|silent gesture)\b|\b(?:site|website|silent gesture)s? (?:purpose|objectives?|goals?|mission|aim)\b|^what (?:is|s) (?:this (?:website|site)|silent gesture) (?:for|(?:all )?about)$|^why (?:was|is) (?:this (?:website|site)|silent gesture) (?:built|made|created)\b/],
   ['worksheet', /^(?:print|pdf)$|\b(worksheets?|handouts?|practice sheets?|print (?:this|it|the page)|save as pdf|paper exercises?|try another set)\b/],
   ['retry', /\b(retry|try again|go over|redo|review|practi[cs]e)\b/, /\b(missed letters|wrong letters|letters i (?:missed|got wrong))\b/],
   ['videoPractice', /\b(watch and identify|read and match|video (?:matching|rounds?)|match (?:a |the )?(?:video|clip)\b)/],
@@ -382,6 +398,74 @@ const allowedPaths = new Set([
 
 export function isSiteDestination(path) {
   return allowedPaths.has(path);
+}
+
+const siteReasons = {
+    purpose: 'A word lookup teaches a sign on its own. Practicing a short exchange helps you see when you might use it and how to respond.',
+    objectives: 'These steps connect recognition to use. First you learn what a sign means, then practice deciding when to use it and how to reply.',
+    overview: 'First Hello starts with a few everyday signs and shows where they fit in an introduction. That gives you a small exchange to practice first.',
+    guidelines: 'Signing is visual. Clear sight lines help the other person see your hands and expressions, and asking their preference respects how they communicate.',
+    messenger: 'A conversation gives you a chance to respond, ask a follow-up, and see how signs fit together in context.',
+    messengerClips: 'A draft animation can illustrate the conversation. Handshape, movement, and expression still need FSL review before it can be used as a demonstration.',
+    language: 'FSL, ASL, and JSL are distinct languages. The labels tell you which language each activity or recording uses.',
+    videoPractice: 'Those activities need at least two reviewed clips so you can compare meaningful options. You can use the text activities while clips are pending.',
+    communication: 'The other person needs to see your face, hands, and movement to follow visual communication.',
+};
+
+const siteSubjectsByAnswer = new Map(Object.entries(siteReplies).map(([id, [answer]]) => [answer, id]));
+for (const [id, reason] of Object.entries(siteReasons)) siteSubjectsByAnswer.set(reason, id);
+
+function lastSiteSubject(answer) {
+  const last = answer?.split(/\n\n(?=\d+\. )/).at(-1);
+  return siteSubjectsByAnswer.get(last?.replace(/^\d+\. /, ''));
+}
+
+export function explainSiteReply(turn) {
+  const key = lastSiteSubject(turn.answer);
+  if (siteReasons[key] && turn.answer !== siteReasons[key]) return [siteReasons[key], ...siteReplies[key].slice(1)];
+  if (turn.section?.startsWith('/word?') && /\bsigned recording is still pending\b/i.test(turn.answer)) {
+    return ['The entry is available, but a reviewed signed recording hasn’t been added yet. You can still read the examples and use the ASL fingerspelling reference.',
+      turn.label, turn.section];
+  }
+}
+
+const websiteSubjects = new Set(['purpose', 'objectives', 'overview', 'guidelines', 'audience', 'language', 'curriculum']);
+const siteAsides = [
+  ['objectives', /^(?:(?:what (?:are|is|s)|(?:(?:can|could|would) you )?tell me(?: about)?|list) )?(?:(?:its|the|your) )?(?:main |primary |learning )?(?:objectives?|goals?|aims?)$/],
+  ['purpose', /^(?:(?:what (?:is|s)|tell me) )?(?:(?:its|the|your) )?(?:main )?(?:purpose|mission)$|^why (?:was|is) it (?:made|built|created)$/],
+  ['audience', /^who (?:is|s|was) (?:it|this|that) (?:made |meant |designed )?for$|^(?:its |the )?(?:target |intended )?audience$/],
+  ['guidelines', /^(?:(?:what (?:are|is)|tell me) )?(?:(?:its|the|your) )?(?:practice |signing )?(?:rules|guidelines|etiquette)$/],
+  ['language', /^(?:(?:what|which) )?(?:sign )?languages?(?: (?:does it use|does it teach|are used|are taught))?$/],
+  ['overview', /^(?:where (?:do|should|can) i (?:start|begin)|how (?:do|can) i get started|what should i try first)$/],
+];
+
+export function replyToSiteAside(text, previous) {
+  if (!previous || previous.outside) return;
+  const subject = lastSiteSubject(previous.answer);
+  // Match an elliptical request only while the matching feature is in focus.
+  const detail = text.replace(/^(?:(?:and|so|then) )?(?:(?:what|how) about )?/, '').replace(/ please$/, '');
+  if (websiteSubjects.has(subject)) {
+    const id = siteAsides.find(([, pattern]) => pattern.test(detail))?.[0];
+    if (id) return siteReplies[id];
+  }
+  if (subject === 'messenger' || subject === 'messengerClips') {
+    if (/^(?:how (?:does it work|do i use it)|how to use it|how do i (?:reply|send a (?:sign|message))|what (?:is|s) it for|(?:what (?:is|s) )?its purpose)$/.test(detail)) {
+      return siteReplies.messenger;
+    }
+    if (/^(?:(?:(?:its|the) )?(?:recordings?|clips?|animations?|replay|meaning)|can i (?:use it|practice) without (?:recordings?|clips?))$/.test(detail)) {
+      return siteReplies.messengerClips;
+    }
+    if (/^(?:privacy|(?:where|how) are (?:my )?(?:chats|messages) (?:saved|stored))$/.test(detail)) return siteReplies.privacy;
+  }
+  if (subject === 'privacy' && /^(?:how (?:do|can) i )?(?:clear|delete|remove) (?:it|them|my history)$/.test(detail)) return siteReplies.clearMessenger;
+  if (['lesson', 'progress'].includes(subject)) {
+    if (/^(?:its |the )?(?:quiz|recognition quiz)$/.test(detail)) return siteReplies.quiz;
+    if (/^(?:can i |how (?:do|can) i )?(?:resume|pick up where i left off|continue (?:it|later))$/.test(detail)) return siteReplies.progress;
+  }
+  if (['practice', 'activities', 'words', 'sentencePractice', 'videoPractice'].includes(subject)) {
+    if (/^(?:(?:what )?(?:activities|modes|options)(?: are there)?|what can i (?:do|try) there)$/.test(detail)) return siteReplies.activities;
+    if (/^(?:can i )?(?:use it|practice|try it) without (?:recordings?|clips?|videos?)$/.test(detail)) return siteReplies.videoPractice;
+  }
 }
 
 function feelingChoice(text, clarifying) {

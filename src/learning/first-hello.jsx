@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { firstHelloClips as clips, hasReviewedRecording } from '../library/sign-library.mjs';
+import { loadRecordingPreviews, recordingPreview } from '../library/recording-previews.mjs';
+import { RecordingPlayer } from './recording-player.jsx';
 
 // Set the language, credits, and clip URLs after your group reviews the recordings.
 // Put the recordings in public/media/ and use URLs such as /media/hello.mp4.
@@ -26,33 +28,21 @@ export function readFirstHelloProgress() {
   return { step: 0, completed: false };
 }
 
-export function Clip({ item, hiddenMeaning = false, onReady }) {
+export function Clip({ item, hiddenMeaning = false, onReady, preview, take }) {
   const [unavailable, setUnavailable] = useState(false);
-  const video = useRef(null);
-  if (!hasReviewedRecording(item) || unavailable) {
+  if ((!preview && !hasReviewedRecording(item)) || unavailable) {
     return <div className="hello-missing hello-recording">
-      <span className="hello-recording-label">Lesson video</span>
+      <span className="hello-recording-label">{preview ? 'Group recording' : 'Lesson video'}</span>
       <strong>{unavailable ? 'Recording unavailable' : 'Recording pending'}</strong>
       <p>{unavailable ? 'Try reloading the page to watch this clip.' : 'The group recording for this activity is still in development.'}</p>
     </div>;
   }
   return <>
-    <p className="hello-credit"><strong>Language:</strong> {item.language}</p>
-    <video ref={video} controls playsInline preload="metadata" src={item.video}
-      aria-label={hiddenMeaning ? 'Sign to recognize' : item.word}
-      onLoadedMetadata={() => onReady?.(true)} onError={() => {
+    <RecordingPlayer src={preview ?? item.video} label={hiddenMeaning ? 'Sign to recognize' : item.word}
+      language={item.language} preview={Boolean(preview)} take={take} onReady={onReady} onError={() => {
         setUnavailable(true);
         onReady?.(false);
       }} />
-    <div className="hello-player">
-      <button type="button" onClick={() => {
-        video.current.currentTime = 0;
-        void video.current.play().catch(() => {});
-      }}>Replay</button>
-      <label>Speed <select defaultValue="1" onChange={event => {
-        video.current.playbackRate = Number(event.target.value);
-      }}><option value="1">Normal</option><option value="0.5">Half speed</option></select></label>
-    </div>
     {!hiddenMeaning && item.transcript && <details><summary>Transcript</summary><p>{item.transcript}</p></details>}
   </>;
 }
@@ -115,9 +105,12 @@ export function FirstHello() {
   const [progress, setProgress] = useState(readFirstHelloProgress);
   const [step, setStep] = useState(progress.step);
   const [sticker, setSticker] = useState(0);
+  const [previews, setPreviews] = useState(null);
   const activityHeading = useRef(null);
   const focusActivity = useRef(false);
   const item = clips[step];
+  const reviewed = hasReviewedRecording(item);
+  const preview = item && !reviewed ? recordingPreview(previews, item) : undefined;
 
   function saveProgress(next) {
     setProgress(next);
@@ -142,6 +135,13 @@ export function FirstHello() {
       focusActivity.current = false;
     }
   }, [step]);
+  useEffect(() => {
+    let active = true;
+    void loadRecordingPreviews().then(result => {
+      if (active) setPreviews(result);
+    });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     function openLinkedClip() {
       const index = location.hash === '#hello-quiz'
@@ -188,9 +188,9 @@ export function FirstHello() {
           </div>
         </div>
         {item ? <>
-          <Clip key={item.id} item={item} />
-          {hasReviewedRecording(item) && <p>{item.watch}</p>}
-          {item.id === 'hello' && !hasReviewedRecording(item) && <a className="hello-context" href="#mini-lesson">
+          <Clip key={item.id} item={item} preview={preview} />
+          {(reviewed || preview) && <p>{item.watch}</p>}
+          {item.id === 'hello' && !reviewed && !preview && <a className="hello-context" href="#mini-lesson">
             See hello in a conversation <span aria-hidden="true">↘</span>
           </a>}
           {item.meaning && <div className="exchange-meaning">
@@ -304,7 +304,6 @@ details.hello-credit summary{cursor:pointer;font-weight:650}
 .hello-activity-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
 .hello-recording-label{margin:0 0 5px;color:#45665c;font-size:.72rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
 .hello-card h3{font-size:clamp(1.55rem,3.4vw,2.15rem);line-height:1.16;margin:0}
-.hello-card video{display:block;width:100%;max-height:380px;background:#243a3b;border-radius:7px}
 .hello-missing{padding:18px;background:#edf4ef;border:1px solid #d2e2d8;border-radius:10px;color:#405d54}
 .hello-recording{display:grid;align-content:center;padding:clamp(12px,2vw,18px);border-inline-start:3px solid #8ba99a}
 .hello-recording strong{font-size:1.08rem;color:#294d43}

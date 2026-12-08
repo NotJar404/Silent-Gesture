@@ -60,14 +60,18 @@ export default function SignMessenger() {
       <div className="thread" id="thread" role="log" aria-label="Messages" tabIndex="0"></div>
       <div className="composer">
         <p id="setup" className="status">Loading conversation…</p>
+        <section id="reply-suggestions" className="reply-suggestions" aria-labelledby="reply-suggestions-label" hidden>
+          <span id="reply-suggestions-label" className="visually-hidden">Suggested replies</span>
+          <div id="reply-chips" className="reply-chips"></div>
+          <details id="suggestions" className="suggestions" hidden>
+            <summary aria-label="More suggested replies">More <span aria-hidden="true">▾</span></summary>
+            <div id="follow-ups" className="follow-ups" role="group" aria-label="More suggested replies"></div>
+          </details>
+        </section>
         <form id="composer">
           <button id="sign-reply" className="sign-action" type="button" aria-label="Add a sign" title="Add a sign" aria-haspopup="dialog" disabled><span aria-hidden="true">+</span></button>
           <label className="visually-hidden" htmlFor="question">Reply to Shoko</label>
           <input id="question" type="text" placeholder="Write to Shoko…" maxLength="240" required disabled />
-          <details id="suggestions" className="suggestions" hidden>
-            <summary title="Suggested replies" aria-label="Suggested replies">Replies</summary>
-            <div id="follow-ups" className="follow-ups" role="group" aria-label="Suggested replies"></div>
-          </details>
           <button id="send-reply" className="primary send-action" type="submit" aria-label="Send message" title="Send message" disabled><span aria-hidden="true">↑</span></button>
         </form>
         <button id="resume" className="primary" type="button" hidden>Continue chatting</button>
@@ -83,7 +87,7 @@ export default function SignMessenger() {
       </header>
       <dl className="intro-steps">
         <div><dt>Watch a reply</dt><dd>Replay a clip or open <strong>Show meaning</strong> to read the line it illustrates.</dd></div>
-        <div><dt>Send a reply</dt><dd>Type your answer or tap <strong>+</strong> to choose a word, sentence, or chat phrase.</dd></div>
+        <div><dt>Send a reply</dt><dd>Type your answer, use a suggestion to fill the message box, or tap <strong>+</strong> to browse the Sign Library and chat phrases.</dd></div>
         <div><dt>Keep the chat going</dt><dd>Ask a follow-up, try a suggested reply, or ask Shoko to change topics.</dd></div>
       </dl>
       <p className="intro-note">Draft animations are illustrations awaiting FSL review. Reviewed clips are labeled as FSL recordings.</p>

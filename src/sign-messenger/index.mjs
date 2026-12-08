@@ -3,9 +3,10 @@ import { dailyScenes } from '../library/conversation-scenes.mjs';
 import { hasReviewedRecording } from '../library/sign-library.mjs';
 import { asksForSign, findSiteReply, isSiteDestination, normalizeQuestion } from '../shoko/shoko-site-guide.mjs';
 import { shokoStoryReply } from '../shoko/shoko-guide.mjs';
+import { conversationWording, learningFollowUp, learningIntent, learningReply } from '../shoko/conversation-language.mjs';
 import { conversationDrafts, draftForLine } from './clips.mjs';
 import { conversationRecordings, exampleRequest, matchConversationReply, photoCompanionQuestion, recordingLines, recordingScripts, shoyaReplyId } from './recordings.mjs';
-import { connectedReply, conversationDeparture, expectedReply, messengerTopicLabel, messengerTopics, startCategoryExchange, topicFollowUps, topicForQuestion, topicRequest, topicScope } from './exchanges.mjs';
+import { connectedReply, conversationDeparture, expectedReply, formatClockTimes, messengerTopicLabel, messengerTopics, startCategoryExchange, topicFollowUps, topicForQuestion, topicRequest, topicScope } from './exchanges.mjs';
 
 const entries = new Map(catalog.map(entry => [entry.id, entry]));
 const words = new Map(catalog.map(entry => [normalizeQuestion(entry.word), entry]));
@@ -20,7 +21,7 @@ export const openingTurn = { topic: 'People', scene: 'photo', answer: 'I found a
 function userTurnSign({ sentId, fromLibrary }, text) {
   if (fromLibrary) return entries.get(sentId);
   const phrase = text.match(/^(?:(?:thats|that is|this is|its|it is|shes|she is|hes|he is|theyre|they are) )?(?:my|your|his|her|our|their|the|a|an|this|that|some) (.+)$/);
-  return words.get(text) ?? words.get(phrase?.[1]);
+  return words.get(text) ?? words.get(phrase?.[1]) ?? words.get(conversationWording(text));
 }
 
 const wordLink = entry => '/word?' + new URLSearchParams({ id: entry.id });
@@ -47,6 +48,13 @@ const approvedShoyaPhrases = Object.entries(recordingScripts.Shoya).flatMap(([id
   return clip ? [{ word, clip }] : [];
 });
 const approvedShoyaLabels = new Set(approvedShoyaPhrases.map(({ word }) => normalizeQuestion(word)));
+const chatPhrases = [...approvedShoyaPhrases, ...conversationDrafts.filter(draft => {
+  const label = normalizeQuestion(draft.label);
+  return draft.signer === 'Shoya' && !approvedShoyaLabels.has(label) && !words.has(label) && !librarySentences.has(label);
+}).map(draft => ({ word: draft.label }))];
+const searchablePhrases = chatPhrases.map(({ word }) => ({ text: word, kind: 'Chat phrase', key: normalizeQuestion(word) }));
+const searchableSigns = catalog.map(entry => ({ text: entry.word, kind: 'Sign Library word', key: normalizeQuestion(entry.word), topic: entry.topic }));
+const searchableSentences = [...librarySentences].map(([key, { word, entry }]) => ({ text: word, kind: 'Sign Library sentence', key, topic: entry.topic }));
 
 function signsInText(text) {
   return [...new Set((text.match(signInText) ?? []).map(word => words.get(word)))];
@@ -59,6 +67,8 @@ export function userTurnMedia(turn, previous, recordings = conversationRecording
 
   const sentenceClip = sentenceClips.get(text);
   if (sentenceClip) return { parts: [{ text: turn.question, clip: sentenceClip }] };
+  if (entry && words.get(conversationWording(text)) === entry && !words.has(text)) return { entry };
+  if (/^(?:sure|yeah|yep|of course)$/.test(text) && !/\?\s*$/.test(turn.question)) return { entry: entries.get('yes') };
   if (!turn.sentSentence && entry && (words.has(text) && !librarySentences.has(text) || fslClip(entry))) return { entry };
   if (librarySentences.has(text)) return { parts: [{ text: turn.question, pending: true }],
     signs: words.has(text) ? [] : signsInText(text) };
@@ -162,6 +172,93 @@ const meetingPrompt = 'Where would you like to meet?';
 const practicePrompt = recordingLines['shoko-keep-practicing'];
 const nextTopicPrompt = recordingLines['shoko-next-topic'];
 const practiceInvitation = /^(?:would you like to (?:try another example|keep practicing|talk about something else)|what would you like to talk about next)\?$/i;
+const whyFollowUp = /^(?:why(?: is that| did you ask(?: that)?| do you ask(?: that)?)?|how come)$/;
+const petPreferencePrompt = /^what do you like about (?:them|it|your \w+|cats|dogs|rabbits)\?$/i;
+const petPreferenceChoices = ['They’re playful', 'They’re calm', 'Why do you ask?'];
+
+function promptExplanation(prompt, topic, animal) {
+  if (topic === 'Animals' && petPreferencePrompt.test(prompt)) {
+    const subject = /about your \w+\?$/i.test(prompt) || /about (?:it|them)\?$/i.test(prompt)
+      ? 'your ' + (animal?.word.toLowerCase() ?? 'pet') : 'that animal';
+    return 'I wanted to hear what you like about ' + subject + '. You could tell me how they play or what they’re like.';
+  }
+  if (/^who is that\?|^is that your\b/i.test(prompt)) return 'I was curious who you meant.';
+  if (/\b(?:water|drink)\b/i.test(prompt)) return 'I was checking what you’d like to drink.';
+  if (/^where would you like to meet\?/i.test(prompt)) return 'We were making a plan, so I wanted to pick a place that works for you.';
+  if (/^what do you (?:like doing at school|enjoy learning about)\?/i.test(prompt)) return 'I wanted to hear what interests you at school.';
+  if (/^how are you feeling\b/i.test(prompt)) return 'I wanted to know how you’re doing today.';
+}
+
+const phrasesByPrompt = [
+  [practiceInvitation, ['shoya-give-it-a-try', 'shoya-let-you-know', 'ask-example']],
+  [/\b(?:learn in class|enjoy learning|doing at school|what are you learning)\b/i, ['school-reading-answer', 'reply-like-learning']],
+  [/\b(?:homework|reading or the writing|which part was hard)\b/i, ['school-help-request', 'shoya-ask-hint', 'ask-slowly']],
+  [/^what.*\b(?:bring|eat|have)\b.*\blunch\b/i, ['lunch-answer']],
+  [/^how are you(?: feeling)?\b/i, ['feelings-happy-answer', 'feelings-tired-answer', 'reply-about-you']],
+  [/what (?:kind of pet|pet would you choose)|different pet\?/i, ['pet-dog-answer', 'pet-rabbit-answer']],
+  [/^what (?:do you like about|makes .* your choice).*\?/i, ['pet-friendly', 'reply-like-about']],
+  [/\b(?:one of us is late|running late)\b/i, ['time-let-me-know']],
+  [/\b(?:what time|morning work|what day)\b/i, ['time-morning-answer', 'shoya-best-day']],
+  [/\bwhere would you like to meet\b/i, ['shoya-pick-place']],
+  [/\b(?:holiday|visit (?:someone|family)|have a party)\b/i, ['holiday-visit-answer']],
+  [/\bwho would the gift be for\b/i, ['holiday-recipient']],
+  [/\bmilk\b.*\bnap\b/i, ['care-milk-answer', 'care-nap-reply']],
+  [/\b(?:heading home|go home|wait for you)\b/i, ['everyday-home-answer', 'please-wait']],
+  [/\b(?:repeat|one sign at a time|make it easier)\b/i, ['ask-slowly', 'shoya-ask-hint']],
+  [/\b(?:would you like some|do you want some|may i have)\b/i, ['yes-please', 'no-thanks']],
+];
+
+export function replySuggestions(turn, draft = '', limit = 6) {
+  const prompt = currentPrompt(turn);
+  const topic = turn?.topic ?? openingTurn.topic;
+  const scope = topicScope(topic);
+  const choosingTopic = turn?.pendingTopic || turn?.chooseTopic || turn?.groupChoice;
+  const contextual = turn?.pendingTopic ? ['Yes, let’s switch', 'Keep talking']
+    : turn?.choices?.length ? turn.choices
+    : !turn ? [recordingLines['photo-next-to-you'], 'Whose photo is it?', 'Where did you find it?']
+    : turn.chooseTopic ? messengerTopics.map(messengerTopicLabel)
+    : yesNoQuestion.test(prompt) ? ['Yes', 'No']
+    : /^who is that\?/i.test(prompt) ? ['My sister', 'A friend', 'Why do you ask?']
+    : /^what kind of pet/i.test(prompt) ? ['Cat', 'Dog', 'Rabbit'] : [];
+  const ids = choosingTopic ? []
+    : phrasesByPrompt.find(([pattern]) => pattern.test(prompt))?.[1] ?? [];
+  const label = text => {
+    const key = normalizeQuestion(text);
+    return { text, key, kind: searchablePhrases.some(phrase => phrase.key === key) ? 'Chat phrase'
+      : words.has(key) ? 'Sign Library word' : librarySentences.has(key) ? 'Sign Library sentence' : 'Suggested reply' };
+  };
+  const direct = contextual.map(label);
+  const phrases = ids.map(id => recordingLines[id]).filter(Boolean).map(label);
+  const support = [];
+  if (!choosingTopic) {
+    if (turn?.signIds?.length && turn.question !== 'Show me the signs') support.push(label(recordingLines['ask-signs']));
+    support.push(...['reply-tell-more', 'ask-again', 'topic-new'].map(id => label(recordingLines[id])));
+  }
+  const defaults = practiceInvitation.test(prompt)
+    ? [...phrases, ...direct, ...support] : [...direct.slice(0, 2), ...phrases, ...direct.slice(2), ...support];
+  const query = normalizeQuestion(draft);
+  const matchRank = key => {
+    if (key === query) return 4;
+    if (key.startsWith(query)) return 3;
+    if ((' ' + key).includes(' ' + query)) return 2;
+    return 0;
+  };
+  const contextMatches = new Set(defaults.map(({ key }) => key));
+  const relevance = ({ key, topic }) => matchRank(key) * 3 + Number(contextMatches.has(key)) * 2 + Number(scope.includes(topic));
+  const matches = query.length >= 2 ? [
+    ...defaults, ...(choosingTopic ? [] : [...searchablePhrases, ...searchableSigns, ...searchableSentences]),
+  ].filter(({ key }) => matchRank(key)).sort((a, b) => relevance(b) - relevance(a)) : [];
+  const seen = new Set();
+  const result = [];
+  for (const { text, key, kind } of matches.length ? matches : defaults) {
+    const phrase = shoyaReplyId(key) ?? key;
+    if (seen.has(phrase)) continue;
+    seen.add(phrase);
+    result.push({ text, kind });
+    if (result.length === limit) break;
+  }
+  return result;
+}
 const anotherTopic = /^(?:(?:another|new|different) (?:topic|subject)|(?:something|anything) (?:else|different))$/;
 
 function conversationReply(question, text, previous, sentId) {
@@ -181,18 +278,15 @@ function conversationReply(question, text, previous, sentId) {
     : text.match(/^(?:(?:no|yes) )?(?:(?:thats|that is|this is|its|it is|she is|shes|he is|hes|theyre|they are) )?my (mother|father|sister|brother|friend|child)$/)?.[1];
   if (relation) return respond('Oh, your ' + relation + '!', 'Would you like to practice introducing them?', entries.get(relation));
 
-  if (/^(?:why(?: is that| did you ask| do you ask)?|how come)$/.test(text) && (prompt || entry)) {
-    if (!prompt) return respond('Which part would you like me to explain?');
-    const explanation = /^who is that\?/i.test(prompt) || /^is that your\b/i.test(prompt)
-      ? 'I was curious who you meant.'
-      : /\bwater\b/i.test(prompt) ? 'I was checking what you wanted to drink.' : 'I was giving you a chance to take the next turn.';
-    return { ...respond(explanation + ' We can try another example.', practicePrompt),
-      choices: ['Another example', 'Change topic'] };
-  }
   const confirms = yesReply.test(text) || /^(?:yes|yeah|yep) \S|^(?:i|we) (?:can|do|did|am|are|have|will)$/.test(text);
   const declines = noReply.test(text) || /^(?:no|nope) \S|^(?:i|we) (?:(?:can|do|did|am|are|have|will) not|cant|dont|didnt|havent|wont|arent)$/.test(text);
   if (yesNoQuestion.test(prompt) && (confirms || declines)) {
     const yes = confirms;
+    const requestedSign = entries.get(previous?.discussedAnimal);
+    if (requestedSign && /^would you like to practice the sign for\b/i.test(prompt)) {
+      if (!yes) return { ...respond('Okay.', nextTopicPrompt), chooseTopic: true };
+      return { ...exampleReply(question, requestedSign, 0), sentId };
+    }
     if (/\b(?:another example|keep practicing|practice introducing|practice that sign)\b/i.test(prompt)) {
       if (!yes) return { ...respond('Okay.', nextTopicPrompt), chooseTopic: true };
       const index = (previous.example ?? -1) + 1;
@@ -211,7 +305,9 @@ function conversationReply(question, text, previous, sentId) {
         : respond('That’s okay.', 'Would you like to talk about another drink?');
     }
     if (entry?.topic === 'Animals' && /^do you have\b/i.test(prompt)) {
-      return respond(yes ? 'Oh, you do!' : 'I see.', yes ? 'What do you like about them?' : 'Is there an animal you do like?');
+      if (!yes) return respond('I see.', 'Is there an animal you do like?');
+      return { ...respond('Oh, you have a ' + entry.word.toLowerCase() + '!', 'What do you like about your ' + entry.word.toLowerCase() + '?'),
+        discussedAnimal: entry.id, signIds: [entry.id, 'what'], choices: petPreferenceChoices };
     }
     if (/\bsomething else\?$/i.test(prompt) && yes) {
       return { ...respond('Sure.', nextTopicPrompt), chooseTopic: true };
@@ -241,9 +337,9 @@ function conversationReply(question, text, previous, sentId) {
 }
 
 function nextPracticeEntry(previous, excluded) {
-  const available = previous?.signIds?.map(id => entries.get(id)).find(sign => sign && sign !== excluded && examplesFor(sign).length);
-  const categories = topicScope(excluded?.topic ?? previous?.topic ?? openingTurn.topic);
-  return available ?? catalog.find(sign => sign !== excluded && categories.includes(sign.topic) && examplesFor(sign).length);
+  const categories = topicScope(previous?.topic ?? excluded?.topic ?? openingTurn.topic);
+  const inTopic = sign => sign && sign !== excluded && categories.includes(sign.topic) && examplesFor(sign).length;
+  return previous?.signIds?.map(id => entries.get(id)).find(inTopic) ?? catalog.find(inTopic);
 }
 
 function libraryReply(question, previous, selectedId) {
@@ -703,6 +799,9 @@ function recallStudyCompanion(studyCompanion) {
 
 function recallDetail(text, details, context) {
   if (!recallQuestion.test(text)) return;
+  if (details.meetingLatePlan && /\b(?:late|running late)\b/.test(text)) {
+    return 'For our practice, you suggested: “' + details.meetingLatePlan + '.”';
+  }
   if (/\b(?:study|studying|learn|learning)\b/.test(text) && /\b(?:who|with|alone|classmate|partner|on my own|by myself)\b/.test(text)
       && details.studyCompanion) {
     return recallStudyCompanion(details.studyCompanion);
@@ -784,9 +883,11 @@ function rememberAnswer(previous, turn) {
   const prompt = currentPrompt(previous);
   const key = promptKey(prompt, previous);
   const text = questionWording(turn.question.trim().replace(correctionLead, ''), previous);
-  if (!key || !text || previous.pendingTopic || turn.pendingTopic || turn.chooseTopic || turn.groupChoice || turn.topic !== previous.topic
+  const questionForShoko = /^(?:dont|didnt|wouldnt|couldnt|arent|havent|werent|wont|cant|shouldnt) you\b/.test(text)
+    || /\?$/.test(turn.question.trim()) && /^(?:you|shoko)\b/.test(text);
+  if (!key || !text || turn.learning || previous.pendingTopic || turn.pendingTopic || turn.chooseTopic || turn.groupChoice || turn.topic !== previous.topic
       || turn.exchange === 'shared-lunch-time'
-      || turn.showSign || turn.replySign || turn.meetingSuggestion || asksForSign(text) || storyQuestion.test(text) || recallQuestion.test(text)
+      || turn.showSign || turn.replySign || turn.meetingSuggestion || asksForSign(text) || storyQuestion.test(text) || questionForShoko || recallQuestion.test(text)
       || exampleRequest.test(text) || intentionalRepeat.test(text) || unsureAnswer.test(text)
       || (needsSpecificAnswer(prompt, previous.choices) && shortAgreement(text))
       || /^(?:I didn’t catch|Are you (?:asking|still talking)|What do you mean|That’s outside|I’m not sure how)/i.test(turn.answer)) return;
@@ -854,16 +955,19 @@ export function messengerReply(question, previous, selectedId) {
 function nextMessengerTurn(question, previous, selectedId) {
   const wording = questionWording(question, previous);
   const phraseId = !selectedId && (shoyaReplyId(normalizeQuestion(question)) ?? shoyaReplyId(wording));
-  const corrected = selectedId || phraseId === 'reply-correct' ? question : question.trim().replace(correctionLead, '');
+  const corrected = selectedId || phraseId === 'reply-correct' ? question : formatClockTimes(question.trim().replace(correctionLead, ''));
   const correctedWording = corrected === question ? wording : questionWording(corrected, previous);
   const ordinal = !selectedId && (phraseId === 'shoya-first-option' ? 'first'
     : phraseId === 'shoya-other-option' && previous?.choices?.length === 2 ? 'second'
     : correctedWording.match(/^(?:ill take )?(?:the )?(first|second|third)(?: (?:one|option))?$/)?.[1]);
   const choice = ordinal && previous?.choices?.[['first', 'second', 'third'].indexOf(ordinal)];
-  const text = choice ? questionWording(choice) : correctedWording;
+  const prompt = currentPrompt(previous);
+  const clockProposal = /^(?:what|how) about\s+(?=(?:around\s+|at\s+)?\d{1,2}:\d{2}\s+[ap]m\b)/i;
+  const proposingTime = /^(?:when|what time|what day)\b/i.test(prompt) || previous?.exchange === 'time-plans';
+  const input = choice || (proposingTime ? corrected.replace(clockProposal, '') : corrected);
+  const text = conversationWording(choice || input !== corrected ? questionWording(input, previous) : correctedWording);
   const topic = previous?.topic ?? openingTurn.topic;
   const details = previous?.details ?? {};
-  const prompt = currentPrompt(previous);
   const openTopic = previous?.chooseTopic || practiceInvitation.test(prompt);
   if (!selectedId && (prompt !== meetingPrompt || /\b(?:topic|subject)\b/.test(text))
       && /^(?:(?:can|could|would) you (?:pick|choose|suggest)(?: (?:a|the|another|new))* (?:topic|subject)|(?:(?:you|shoko) (?:can )?)?(?:pick|choose) (?:a |the |our )?(?:topic|subject)|you (?:pick|choose)|(?:your|shokos) choice|whatever you (?:want|like))$/.test(text)) {
@@ -894,7 +998,7 @@ function nextMessengerTurn(question, previous, selectedId) {
     const { sentId, sentSentence, fromLibrary, showPhoto, pendingTopic, ...context } = previous ?? openingTurn;
     const choices = messengerTopics.map(messengerTopicLabel);
     const answer = change.unsupported
-      ? 'That topic isn’t in our Sign Library. We can talk about ' + choices.join(', ') + '. Which would you like?'
+      ? 'That topic isn’t in our Sign Library. Which would you like to try?'
       : nextTopicPrompt;
     return { ...context, question, topic, details, chooseTopic: true, groupChoice: false, choices, answer, prompt: nextTopicPrompt };
   }
@@ -919,6 +1023,18 @@ function nextMessengerTurn(question, previous, selectedId) {
     ...respond(answer, nextPrompt), ...activeExchange, choices, signIds: previous?.signIds,
   });
   const asking = normalizeQuestion(prompt).replace(/^(?:hello|hi) /, '');
+  if (whyFollowUp.test(text) && !previous?.pendingTopic) {
+    const entry = entries.get(previous?.discussedAnimal ?? previous?.entryId);
+    const animal = entry?.topic === 'Animals' ? entry : undefined;
+    const explanation = promptExplanation(prompt, scope.includes('Animals') ? 'Animals' : topic, animal);
+    if (explanation) {
+      const next = scope.includes('Animals') && petPreferencePrompt.test(prompt) && /about (?:it|them)\?$/i.test(prompt)
+        ? 'What do you like about your ' + (animal?.word.toLowerCase() ?? 'pet') + '?' : prompt;
+      const relatedAnimal = animal && petPreferencePrompt.test(next);
+      return { ...keepQuestion(explanation, next, relatedAnimal ? petPreferenceChoices.slice(0, 2) : previous?.choices), entryId: previous?.entryId,
+        discussedAnimal: relatedAnimal ? animal.id : previous?.discussedAnimal };
+    }
+  }
   if (!previous?.pendingTopic && !openTopic && prompt.endsWith('?') && needsSpecificAnswer(prompt, previous?.choices) && shortAgreement(text)) {
     const place = /^(?:where|wheres)\b/.test(asking);
     const hint = place ? 'A short place name is fine.' : previous?.choices?.length >= 2 ? 'Which option works for you?' : 'A short answer is fine.';
@@ -969,9 +1085,32 @@ function nextMessengerTurn(question, previous, selectedId) {
   if (details.learningSubject && /^(?:what did i (?:say|tell you) i (?:was |am )?(?:learning|studying)(?: about)?|what (?:subject|topic) did i (?:say|mention)|do you remember what i (?:am|was) (?:learning|studying)(?: about)?)$/.test(text)) {
     return { ...respond('You mentioned ' + details.learningSubject + '.', prompt), ...activeExchange, signIds: previous?.signIds };
   }
+  const learningContext = previous?.learning ?? (details.learningSubject && previous?.exchange?.startsWith('school-')
+    ? { subject: details.learningSubject, coding: /\b(?:programming|coding)\b/i.test(details.learningSubject) } : undefined);
+  const learning = !selectedId && !previous?.pendingTopic && !previous?.chooseTopic && !previous?.groupChoice
+    && (learningIntent(conversationWording(wording), learningContext) ?? learningFollowUp(text, previous?.learning, prompt));
+  const followLearning = () => {
+    const [answer, next] = learningReply(learning);
+    const rememberSubject = learning.subject && ['interest', 'goal', 'follow-up', 'correction'].includes(learning.act);
+    const activeLearning = ['interest', 'goal', 'help', 'difficulty', 'follow-up', 'correction', 'continue', 'unsure'].includes(learning.act);
+    const nextDetails = rememberSubject ? { ...details, learningSubject: learning.subject,
+      ...(learning.act === 'correction' && learning.subject !== details.learningSubject
+        ? { learningProject: null } : {}) }
+      : learning.act === 'continue' && /^what would you like to make/i.test(prompt)
+        ? { ...details, learningProject: input.trim().replace(/[.!?]+$/, '') } : details;
+    return { ...respond(answer, next, nextDetails),
+      topic: 'School', scene: undefined, entryId: undefined, example: undefined, section: undefined,
+      learning: learning.act === 'clarify' ? learningContext : activeLearning ? { subject: learning.subject, coding: learning.coding } : undefined,
+      chooseTopic: learning.act === 'negative' || undefined,
+      signIds: learning.act === 'help' || learning.act === 'difficulty' ? ['learn', 'help', 'what'] : ['learn', 'what'] };
+  };
+  if (learning && !['interest', 'continue'].includes(learning.act)) return followLearning();
   const context = previous && !previous.pendingTopic && prompt !== previous.prompt ? { ...previous, prompt } : previous;
-  const connected = connectedReply(text, context, scope, choice || corrected) ?? linkedPractice(text, previous);
+  const connected = connectedReply(text, context, scope, input) ?? linkedPractice(text, previous);
   if (connected) {
+    if (previous?.learning && connected.exchange === 'feelings-tired') {
+      return { ...respond(connected.answer), ...connected, topic: 'Feelings', scene: undefined };
+    }
     const nextTopic = connected.conversationContext?.activity === 'lunch' ? 'Food' : topicForQuestion(text);
     if (openTopic && nextTopic && !scope.includes(nextTopic)) {
       return { ...startTopic(question, nextTopic, details), ...connected, topic: nextTopic };
@@ -992,6 +1131,11 @@ function nextMessengerTurn(question, previous, selectedId) {
     const nextPrompt = followUp.match(/(?:^|[.!?]\s+)([^.!?]+\?)$/)?.[1] ?? prompt;
     return { ...respond(followUp), ...activeExchange, signIds: previous?.signIds,
       prompt: nextPrompt, choices: nextPrompt === prompt ? previous?.choices : undefined };
+  }
+  if (learning) return followLearning();
+  if (previous && whyFollowUp.test(text) && (prompt || previous.entryId)) {
+    return { ...keepQuestion('Which part would you like me to explain?', prompt), entryId: previous.entryId,
+      answer: 'Which part would you like me to explain?' };
   }
   if (!asksForSign(text)) {
     const schoolAnswer = schoolFollowUp(text, previous);
@@ -1055,7 +1199,7 @@ function nextMessengerTurn(question, previous, selectedId) {
   const [replyEntryId, replyExample] = replySignFor(previous);
   const entry = entries.get(replyEntryId ?? previous?.entryId);
   const expected = !lookingUp && !previous?.chooseTopic && !previous?.groupChoice && !previous?.pendingTopic
-    && expectedReply({ text, input: choice || corrected, prompt, previous, entry, scope, sign: words.get(text) });
+    && expectedReply({ text, input, prompt, previous, entry, scope, sign: words.get(text) });
   if (expected) return { ...respond(expected.answer, expected.prompt), ...activeExchange, ...expected,
     answer: [expected.answer, expected.prompt].filter(Boolean).join(' '),
     details: { ...details, ...expected.details },
@@ -1363,6 +1507,8 @@ export function initMessenger(root) {
   const sendReply = get('send-reply');
   const suggestions = get('suggestions');
   const followUps = get('follow-ups');
+  const suggestionStrip = get('reply-suggestions');
+  const replyChips = get('reply-chips');
   const library = get('library');
   const photoViewer = get('photo-viewer');
   const photoShortcut = get('open-photo');
@@ -1456,17 +1602,12 @@ export function initMessenger(root) {
     }
   }
 
-  function scrollToLatest(reply) {
+  function scrollToLatest() {
     thread.scrollTop = thread.scrollHeight;
-    const row = reply?.closest('.row');
-    if (row && row.offsetHeight > thread.clientHeight) {
-      thread.scrollTop += row.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12;
-    }
   }
 
   function showControls() {
     const turn = history.length ? activeTurn(history) : undefined;
-    const entry = entries.get(turn?.entryId);
     get('context').textContent = ended ? 'Chat ended' : messengerTopicLabel(turn?.topic ?? openingTurn.topic);
     const scene = (turn ?? openingTurn).scene;
     photoShortcut.hidden = ended || Boolean(turn?.chooseTopic)
@@ -1477,39 +1618,34 @@ export function initMessenger(root) {
     pickTopic.disabled = ended || Boolean(timer);
     signReply.disabled = ended || Boolean(timer);
     sendReply.disabled = ended || Boolean(timer) || !input.value.trim();
-    suggestions.hidden = true;
+    showReplySuggestions(turn);
+  }
+
+  function showReplySuggestions(turn) {
+    const atEnd = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 24;
+    const drafts = ended ? [] : replySuggestions(turn, input.value, turn?.chooseTopic ? messengerTopics.length : 6);
+    suggestionStrip.hidden = drafts.length === 0;
+    suggestions.hidden = drafts.length <= 2;
     suggestions.open = false;
-    followUps.replaceChildren();
-    if (ended || timer) return;
-    const prompt = currentPrompt(turn);
-    if (!turn) {
-      for (const phrase of ['Who’s standing next to you?', 'Where did you find it?', 'Whose photo is it?']) {
-        followUps.append(makeButton(phrase, () => send(phrase)));
-      }
-    } else if (turn.pendingTopic) {
-      followUps.append(makeButton('Switch to ' + messengerTopicLabel(turn.pendingTopic), () => send('Yes, let’s switch')),
-        makeButton('Keep talking', () => send('Keep talking')));
-      suggestions.hidden = false;
-      return;
-    } else if (turn.chooseTopic) {
-      for (const label of messengerTopics.map(messengerTopicLabel)) followUps.append(makeButton(label, () => send(label)));
-    } else if (turn?.choices?.length) {
-      for (const choice of turn.choices) followUps.append(makeButton(choice, () => send(choice)));
-    } else if (yesNoQuestion.test(prompt)) {
-      followUps.append(makeButton('Yes', () => send('Yes', 'yes')), makeButton('No', () => send('No', 'no')));
-    } else if (/^who is that\?/i.test(prompt)) {
-      followUps.append(makeButton('My sister', () => send('My sister', 'sister')),
-        makeButton('A friend', () => send('A friend', 'friend')), makeButton('Why?', () => send('Why?', 'why')));
-    } else if (turn?.prompt && entry) {
-      followUps.append(makeButton('Why?', () => send('Why?', 'why')));
-    }
-    if (entry) {
-      const nextExample = examplesFor(entry)[(turn.example ?? -1) + 1];
-      if (nextExample) followUps.append(makeButton('Another example', () => send('Another example')));
-    } else if (turn?.signIds?.length && (turn.choices?.length ?? 0) < 3 && turn.question !== 'Show me the signs') {
-      followUps.append(makeButton('Practice these signs', () => send('Show me the signs')));
-    }
-    suggestions.hidden = !followUps.childElementCount;
+    suggestionStrip.classList.toggle('has-more', drafts.length > 3);
+    suggestionStrip.classList.toggle('has-mobile-more', drafts.length === 3);
+    const button = ({ text, kind }) => {
+      const chip = makeButton('', () => {
+        input.value = text;
+        input.focus({ preventScroll: true });
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, 'reply-chip');
+      chip.dataset.kind = kind;
+      chip.title = kind + ' · ' + text;
+      chip.disabled = Boolean(timer);
+      const arrow = element('span', 'reply-insert', '↳');
+      arrow.setAttribute('aria-hidden', 'true');
+      chip.append(element('span', '', text), arrow);
+      return chip;
+    };
+    replyChips.replaceChildren(...drafts.slice(0, 3).map(button));
+    followUps.replaceChildren(...drafts.slice(2).map(button));
+    if (atEnd) thread.scrollTop = thread.scrollHeight;
   }
 
   function record(turn) {
@@ -1544,7 +1680,7 @@ export function initMessenger(root) {
       showReply(turn);
       record(turn);
       showControls();
-      scrollToLatest(latestReply);
+      scrollToLatest();
     }, 380);
     showControls();
     return true;
@@ -1583,11 +1719,7 @@ export function initMessenger(root) {
     search.placeholder = { word: 'Search words, e.g. sorry', sentence: 'Search sentences, e.g. school',
       phrase: 'Search chat phrases, e.g. example' }[type];
     const matches = isPhrase
-      ? [...approvedShoyaPhrases.filter(({ word }) => normalizeQuestion(word).includes(query)), ...conversationDrafts.filter(draft => {
-        const label = normalizeQuestion(draft.label);
-        return draft.signer === 'Shoya' && label.includes(query) && !approvedShoyaLabels.has(label)
-          && !words.has(label) && !librarySentences.has(label);
-      }).map(draft => ({ word: draft.label }))]
+      ? chatPhrases.filter(({ word }) => normalizeQuestion(word).includes(query))
       : isSentence
       ? Array.from(librarySentences).filter(([key]) => key.includes(query)).map(([, sentence]) => sentence)
       : catalog.filter(entry =>
@@ -1666,7 +1798,7 @@ export function initMessenger(root) {
       showReply(turn);
     }
     showControls();
-    scrollToLatest(latestReply);
+    scrollToLatest();
   }
 
   search.addEventListener('input', renderLibrary);
@@ -1682,8 +1814,9 @@ export function initMessenger(root) {
   input.disabled = false;
   input.addEventListener('input', () => {
     sendReply.disabled = ended || Boolean(timer) || !input.value.trim();
+    showReplySuggestions(history.length ? activeTurn(history) : undefined);
   });
-  form.addEventListener('keydown', event => {
+  suggestionStrip.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !suggestions.open) return;
     suggestions.open = false;
     suggestions.querySelector('summary').focus();
@@ -1706,7 +1839,7 @@ export function initMessenger(root) {
       if (play) play.click();
       else if (history.length) send('Please repeat');
     }
-    scrollToLatest(latestReply);
+    scrollToLatest();
   });
   get('end-chat').addEventListener('click', () => {
     if (timer || ended) return;
@@ -1718,7 +1851,7 @@ export function initMessenger(root) {
     ended = true;
     record(turn);
     showControls();
-    scrollToLatest(latestReply);
+    scrollToLatest();
     resume.focus();
   });
   pickTopic.addEventListener('click', () => {

@@ -5,6 +5,148 @@ import { isSiteDestination } from './shoko-site-guide.mjs';
 import { catalog, entriesForBrowseTopic, browseTopics, examplesFor } from '../library/sign-examples.mjs';
 import { dailyScenes } from '../library/conversation-scenes.mjs';
 
+test('the guide recognizes learning intent across English, Filipino and Taglish', () => {
+  for (const input of ['I love studying', 'I enjoy discovering new knowledge', 'Mahilig akong mag-aral',
+    'I’m interested in gaining knowledge', 'I love studing', 'I’m keen on acquiring new knowledge']) {
+    assert.match(replyToShoko(input)[0], /enjoy learning new things/, input);
+  }
+  for (const input of ['I wanna learn coding', 'Gusto kong matuto ng programming', 'Gusto ko matuto mag-code']) {
+    assert.match(replyToShoko(input)[0], /Which programming language/, input);
+  }
+  for (const input of ['Interested ako mag-aral ng coding', 'Trip ko matuto mag-code']) {
+    assert.match(replyToShoko(input)[0], /enjoy learning about programming/, input);
+  }
+  const intents = [
+    ['Can you help me study?', /Which part would you like help with/],
+    ['Teach me programming pls.', /practice asking for help with programming/],
+    ['I’m having trouble with physics', /need help with in physics/],
+    ['I don’t understand coding', /practice asking for help with programming/],
+    ['Ayaw kong mag-aral', /talk about something else/],
+    ['I don’t want to study', /talk about something else/],
+    ['I used to like studying', /used to interest you/],
+    ['I wish I liked studying', /find something you enjoy learning/],
+    ['Do you like studying?', /I enjoy learning new signs/],
+    ['Not sure if I should learn coding', /still deciding/],
+    ['I’d like to learn math and physics', /math and physics/],
+    ['I’m into learning about astronomy', /astronomy/],
+  ];
+  for (const [input, expected] of intents) assert.match(replyToShoko(input)[0], expected, input);
+  assert.equal(replyToShoko('Paano ko i-sign ang pusa?')[2], '/word?id=cat');
+  assert.equal(replyToShoko('Saan ako puwedeng mag-practice?')[2], '/practice');
+  assert.match(replyToShoko('Pagod ako')[0], /take a short break/);
+  assert.doesNotMatch(replyToShoko('I love stealing')[0], /enjoy learning/);
+});
+
+test('the guide resolves a short learning follow-up from chat history and drops it when the topic changes', () => {
+  const history = [];
+  const ask = question => {
+    const [answer, label, section] = replyToShoko(question, { history });
+    history.push({ question, answer, label, section });
+    return answer;
+  };
+  assert.match(ask('I want to learn coding'), /Which programming language/);
+  assert.match(ask('Maybe Python or JavaScript?'), /Which one would you like to start with/);
+  assert.match(ask('Python'), /Python is the language/);
+  assert.match(ask('Actually, I meant Java'), /You meant Java/);
+  assert.equal(replyToShoko('How about JavaScript?', { history })[0].startsWith('JavaScript is the language'), true);
+  assert.match(ask('Nasaan ang Sign Library?'), /Search the Sign Library/);
+  assert.doesNotMatch(ask('Rust'), /is the language you have in mind/);
+  assert.match(ask('I like mathematics'), /like most about math/);
+  assert.match(ask('Ibig kong sabihin, physics'), /You meant physics/);
+});
+
+test('Ask Shoko distinguishes a request for the sign Why from a question about the last reply', () => {
+  const question = 'Do you still hold a grudge against Shoya?';
+  const [answer] = replyToShoko(question);
+  const history = [{ question, answer }];
+  for (const wording of ['Why?', 'How come?', 'Why is that?', 'Why though?', 'Bakit?']) {
+    const [reason, , path] = replyToShoko(wording, { history });
+    assert.match(reason, /trying to make amends.*my choice/i);
+    assert.equal(path, undefined);
+  }
+  for (const wording of ['How to sign why', 'How do I sign Why?', 'Show me the sign for Why', 'Paano mag-sign ng why?']) {
+    assert.equal(replyToShoko(wording, { history })[2], '/word?id=why', wording);
+  }
+  assert.match(replyToShoko('Why did you forgive Shoya?')[0], /trying to make amends/);
+  assert.match(replyToShoko('Why did you forgive him?', { history })[0], /trying to make amends/);
+  assert.match(replyToShoko('Why?')[0], /What would you like me to explain/);
+  const ungrounded = [{ question: 'Unknown question', answer: 'Information unavailable', outside: true }];
+  assert.deepEqual(replyToShoko('Why?', { history: ungrounded }), ['Which part of my last reply would you like me to explain?']);
+});
+
+test('Ask Shoko explains the site’s purpose, guidance, and navigation and answers story questions', () => {
+  const cases = [
+    ['Where is Sign Messenger?', /Open Practice.*simulated chat/, '/sign-messenger'],
+    ['How do I use Sign Messenger?', /suggested phrase|choose a sign/, '/sign-messenger'],
+    ['What is the purpose and objective of our website?', /individual signs.*everyday conversations.*Filipino Sign Language/, '/#approach'],
+    ['What is Silent Gesture all about?', /everyday conversations/, '/#approach'],
+    ['What are the rules?', /keep your hands and face visible.*reviewed recordings/, '/#approach'],
+    ['Why do clips in Sign Messenger say pending?', /awaiting FSL review/, '/sign-messenger'],
+    ['Where are my chats stored?', /saved in this browser.*separate histories/, '/sign-messenger'],
+    ['How do I clear my conversation?', /three-dot menu.*gear menu/, '/sign-messenger'],
+  ];
+  for (const [question, expected, destination] of cases) {
+    const [answer, label, path] = replyToShoko(question);
+    assert.match(answer, expected, question);
+    assert.ok(label);
+    assert.equal(path, destination, question);
+  }
+  const [answer] = replyToShoko('What is your story?');
+  assert.match(answer, /A Silent Voice.*Deaf student.*tries to make amends/);
+  assert.match(replyToShoko('Tell me about your story')[0], /rebuild trust/);
+  assert.match(replyToShoko('What happens at the end of the film?')[0], /school festival/);
+  const question = 'Where is Sign Messenger?';
+  const [messenger, label, section] = replyToShoko(question);
+  const [why, , path] = replyToShoko('Why?', { history: [{ question, answer: messenger, label, section }] });
+  assert.match(why, /respond, ask a follow-up/);
+  assert.equal(path, '/sign-messenger');
+});
+
+test('Ask Shoko resolves website objectives and related questions from the last reply', () => {
+  const history = [];
+  const ask = question => {
+    const [answer, label, section] = replyToShoko(question, { history });
+    history.push({ question, answer, label, section });
+    return [answer, section];
+  };
+  assert.match(ask('What is the website purpose?')[0], /everyday conversations/);
+  for (const question of ['How about its main objectives?', 'And the learning goals?', 'Could you tell me its primary aims?']) {
+    const [answer, path] = ask(question);
+    assert.match(answer, /recognize everyday.*understand when.*practice short conversations/, question);
+    assert.equal(path, '/#curriculum');
+  }
+  assert.match(ask('Who is it for?')[0], /designed for beginners/);
+  assert.match(ask('Which language does it teach?')[0], /focuses on Filipino Sign Language/);
+  assert.match(ask('And its guidelines?')[0], /ask how they prefer to communicate/);
+  assert.match(ask('Where should I start?')[0], /First Hello/);
+  assert.match(ask('What are the objectives of Silent Gesture?')[0], /main objectives/);
+  const combined = ask('What is the website purpose? How about its main objectives?')[0];
+  assert.match(combined, /2\. The main objectives/);
+  assert.match(ask('Who is it designed for?')[0], /designed for beginners/);
+});
+
+test('feature follow-ups use the current subject and preserve sign lookups', () => {
+  const history = [];
+  const ask = question => {
+    const [answer, label, section] = replyToShoko(question, { history });
+    history.push({ question, answer, label, section });
+    return [answer, section];
+  };
+  assert.equal(ask('Where is Sign Messenger?')[1], '/sign-messenger');
+  assert.match(ask('How does it work?')[0], /suggested phrase/);
+  assert.match(ask('Can I use it without recordings?')[0], /still read the meaning/);
+  assert.match(ask('And privacy?')[0], /saved in this browser/);
+  assert.match(ask('How do I clear it?')[0], /Clear conversation/);
+  assert.equal(ask('How do I sign why?')[1], '/word?id=why');
+  assert.doesNotMatch(ask('How about its main objectives?')[0], /recognize everyday/);
+  assert.equal(ask('First Hello')[1], '/learn#first-hello');
+  assert.match(ask('And its quiz?')[0], /recognition quiz/);
+  assert.equal(ask('Practice Notebook')[1], '/practice');
+  assert.match(ask('What can I try there?')[0], /Flashcards/);
+  assert.match(ask('Can I practice without clips?')[0], /text activities work/);
+  assert.match(replyToShoko('How about its goals?')[0], /What are you referring to/);
+});
+
 test('short, inverted, and conversational practice requests reach the Practice Notebook', () => {
   for (const question of [
     'where i can practice my knowledge?',

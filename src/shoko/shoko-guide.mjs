@@ -1,4 +1,5 @@
-import { asksForSign, findSiteReply, isSiteDestination, normalizeQuestion as normalize } from './shoko-site-guide.mjs';
+import { asksForSign, explainSiteReply, findSiteReply, isSiteDestination, normalizeQuestion as normalize, replyToSiteAside } from './shoko-site-guide.mjs';
+import { conversationWording, learningFollowUp, learningIntent, learningReply } from './conversation-language.mjs';
 
 // Story replies follow the film. Character reference: https://koenokatachi-movie.com/character/
 const characters = [
@@ -88,9 +89,9 @@ const replies = {
   unknownCharacterDetail: ["I don’t have that detail about them in my guide. I can share how I know them or what happened in my story."],
   age: ["I was in elementary school when I first met Shoya, and in high school when we met again five years later. I don’t have an exact age listed in my guide."],
   grudge: ["What happened hurt me. When Shoya reached out again, I wanted to try being friends. Reconnecting took time, and the hurt was still part of what we had to work through."],
-  film: ["A Silent Voice follows what happened after I transferred into Shoya’s class and how we reconnected years later. You can ask me about my family, a character, or a scene."],
-  identity: ["Hi, I’m Shoko Nishimiya, your guide here at Silent Gesture. I can help you find a sign or choose something to practice."],
-  scope: ["I can help you find signs and example sentences, navigate lessons, and choose practice activities. You can also ask me about my story and the people in it."],
+  film: ["In A Silent Voice, I’m Shoko Nishimiya, a Deaf student who transfers into Shoya Ishida’s elementary school class. He bullies me at school. Years later, he tries to make amends, and we begin talking again. The film explores bullying, communication, and what it takes to rebuild trust. You can ask how we met, about my family, or what happens at the end."],
+  identity: ["I’m Silent Gesture’s learning guide, based on Shoko Nishimiya from A Silent Voice. Ask me about the website, a sign you’d like to learn, or a scene from the film."],
+  scope: ["I can explain how Silent Gesture works, find signs and example sentences, and guide you to lessons, the Practice Notebook, or Sign Messenger. I can also talk about the characters and events shown in A Silent Voice."],
   greeting: ["Oh, hi! You can ask me about my family, people from A Silent Voice, or where to start on Silent Gesture."],
   thanks: ["You’re welcome! Come back whenever you want to practice."],
   sticker: ["Here’s a sticker for you!"],
@@ -165,7 +166,7 @@ const websiteRules = [
   ["start", /^(?:beginner |first )?lessons?$|^(?:where (?:do|should|can) i (?:start|begin)|new here)$|\bbeginner lesson\b/],
   ["start", site, /\b(lessons?|start|begin|new|beginner)\b/],
   ["about", /^(?:(?:tell me about|what is|whats) )?(?:silent gesture|(?:this|the) (?:website|site))(?: for| about)?$|\bwhat (?:is|does) (?:this (?:website|site)|silent gesture) (?:for|do|offer)\b/],
-  ["film", /\b(a silent voice|koe no katachi)\b|^silent voice$|^(?:what is|whats) (?:the|this) (?:film|movie|story) about$/],
+  ["film", /\b(a silent voice|koe no katachi)\b|^silent voice$|^(?:what (?:is|s)|(?:can you )?tell me(?: about)?|summari[sz]e) (?:your|shokos|the|this) (?:film|movie|story|plot)(?: about)?$/],
 ];
 
 const characterPairs = [
@@ -244,21 +245,51 @@ function personalReply(text) {
   return null;
 }
 
-const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|whats) your purpose|what (?:do you do|are you for|can i ask(?: you)?|can you (?:do|answer|explain|talk about|help(?: me)? with)|(?:kind of )?(?:questions|topics) (?:can i ask|can you (?:cover|answer))))(?: please)?$|\b(?:your scope|shokos scope|scope of (?:this|the) (?:chat|chatbot|assistant))\b/;
+const scopeQuestion = /^(?:(?:(?:what is|whats) (?:the|your) )?scope|(?:what is|whats) your (?:purpose|objective|role)|what (?:do you do|are you for|can i ask(?: you)?|can you (?:do|answer|explain|talk about|help(?: me)? with)|(?:kind of )?(?:questions|topics) (?:can i ask|can you (?:cover|answer))))(?: please)?$|\b(?:your scope|shokos scope|(?:scope|purpose|role) of (?:this|the) (?:chatbot|assistant))\b/;
+const asksWhy = /^(?:why(?: is that| was that| though)?|how come|what(?:s| is) the reason|bakit(?: nga| po)?)(?: please)?$/;
+const storyReasons = {
+  grudge: 'In the film, I saw that Shoya was trying to make amends. I chose to talk with him again, even though what happened at school still hurt. That was my choice, and it took time.',
+  shoyaApology: 'Shoya tried to make amends for how he treated me in school. Coming back, returning the notebook, and learning to sign showed an effort to communicate.',
+  shoyaFeelings: 'The film shows both things at once. I remembered how badly Shoya treated me, and I could see he was trying to reach out years later.',
+  shoyaFriend: 'After Shoya came back and tried to make amends, I was willing to talk again. The film shows our trust growing over time.',
+  shoyaSigning: 'Sign language gave us a way to communicate directly. When Shoya returned my notebook, he could use signs to speak with me.',
+  notebook: 'Writing gave my classmates and me another way to communicate. We could put our words down so the other person could read them.',
+  shoyaCrush: 'The film shows me trying to tell Shoya how I feel. He misunderstands what I say, so we don’t get to talk about it clearly in that scene.',
+  shoyaDating: 'The film ends while we’re still rebuilding our relationship. It leaves what happens afterward open.',
+  shoyaReciprocity: 'The film shows that Shoya cares, but it doesn’t give a definite answer about his romantic feelings.',
+  past: 'The film shows the bullying continuing at school before I transfer again. It follows the effects of those actions without excusing them.',
+};
+
+function explainPreviousTurn(previous) {
+  if (!previous) return ['What would you like me to explain? To look up the sign, ask “How do I sign Why?”'];
+  if (!previous.outside) {
+    const key = Object.keys(storyReasons).find(id => previous.answer === replies[id][0]);
+    if (key) return [storyReasons[key]];
+    const siteReason = explainSiteReply(previous);
+    if (siteReason) return siteReason;
+  }
+  return ['Which part of my last reply would you like me to explain?'];
+}
 
 export function replyToShoko(question, context = {}) {
   const questions = question.split(/\?\s*|\r?\n(?=\s*(?:[-*•]\s+|\d+[.)]\s+))/)
     .map(part => part.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/, '').trim()).filter(Boolean);
   if (questions.length < 2) return replyInContext(questions[0] ?? question, context);
 
-  const answers = questions.map(part => replyInContext(part, context));
+  const history = [...(context.history ?? [])];
+  const answers = questions.map(part => {
+    const reply = replyInContext(part, { ...context, history });
+    const [answer, label, section] = reply;
+    history.push({ question: part, answer, label, section, outside: reply === replies.other });
+    return reply;
+  });
   if (answers.every(answer => answer === replies.other)) return replies.other;
   const link = answers.find(answer => answer[2]);
   return [answers.map(([answer], index) => `${index + 1}. ${answer}`).join('\n\n'), ...(link?.slice(1) ?? [])];
 }
 
 export function shokoStoryReply(question) {
-  const answer = replyToShoko(question, { legacy: true });
+  const answer = replyToShoko(question, { legacy: true, storyOnly: true });
   if (!answer[2] && ![replies.other, replies.clarifyWhere, replies.scope, replies.sticker].includes(answer)) {
     return answer[0];
   }
@@ -266,10 +297,43 @@ export function shokoStoryReply(question) {
 
 function replyInContext(question, context) {
   const history = context.history ?? [];
+  const wording = conversationWording(normalizeAddress(question));
+  const latest = history.at(-1);
+  if (!context.storyOnly) {
+    if (asksWhy.test(wording)) return explainPreviousTurn(latest);
+    const aside = replyToSiteAside(wording, latest);
+    if (aside) return aside;
+  }
   const previousTurn = history.slice(-3).findLast(turn => !turn.outside);
+  if (/^why did you (?:forgiv\w* him|(?:talk to|trust) him again)$/.test(wording)
+      && /\bshoya\b/i.test(previousTurn?.question + ' ' + previousTurn?.answer)) return [storyReasons.grudge];
   const replyContext = { ...context, previousTurn, previousDestination: previousTurn?.section ?? context.previousDestination };
+  if (!context.storyOnly) {
+    let learning;
+    // Infer context from existing messages, so the guide needs no additional saved data.
+    let cue;
+    for (const turn of history.slice(-6)) {
+      const wording = conversationWording(normalizeAddress(turn.question));
+      const intent = !turn.outside && (learningIntent(wording, learning) ?? learningFollowUp(wording, learning, cue));
+      learning = intent && !['negative', 'past', 'hypothetical', 'uncertain', 'question'].includes(intent.act) ? intent : undefined;
+      cue = turn.answer?.split(/(?<=[.!?])\s+/).at(-1) ?? '';
+    }
+    const intent = learningIntent(wording, learning) ?? learningFollowUp(wording, learning, cue);
+    if (intent) {
+      if (intent.coding && ['help', 'difficulty'].includes(intent.act)) {
+        return ['I can help you practice asking for help with ' + intent.subject + ' in Sign Messenger. What part are you stuck on?',
+          'Open Sign Messenger', '/sign-messenger'];
+      }
+      return [learningReply(intent).join(' ')];
+    }
+  }
   const answer = replyToQuestion(question, replyContext);
   if (answer !== replies.other) return answer;
+
+  if (!context.storyOnly && /^(?:(?:and|so|then) )?(?:(?:what|how) about|(?:can|could) you tell me about) (?:it|this|that|its)\b/.test(wording)) {
+    return [latest && !latest.outside ? 'What would you like to know about the last thing we discussed?'
+      : 'What are you referring to? You can name a part of the website, a sign, or a character.'];
+  }
 
   const text = normalizeAddress(question);
   const pronoun = /\b(?:she|he|him|her)\b/;
@@ -281,10 +345,13 @@ function replyInContext(question, context) {
 }
 
 function replyToQuestion(question, { legacy = false, location, previousDestination, previousTurn } = {}) {
-  const normalized = normalizeAddress(question);
+  const normalized = conversationWording(normalizeAddress(question));
   const text = questionWording(stripAddress(normalized));
   if (/^(hi|hello|hey|how are you(?: doing)?|how is it going|hows your day|nice to meet you)(?: shoko)?$/.test(normalized)) return replies.greeting;
   if (/^(thanks|thank you|bye|goodbye)(?: shoko)?$/.test(text)) return replies.thanks;
+  const feeling = /^i feel (?:really )?(tired|sad|happy|worried)$/.exec(text)?.[1];
+  if (feeling) return feeling === 'happy' ? ['I’m glad to hear that. What’s going well today?']
+    : ['I hear you. Would you like to talk about what happened or take a short break?'];
   if (/^(?:(?:hi|hello|hey)(?: shoko)? )?(?:who are you|what is your name|whats your name|introduce yourself|are you (?:really )?shoko(?: nishimiya)?)$/.test(text)) return replies.identity;
   if (scopeQuestion.test(text)) return replies.scope;
   if (requestedSticker(text)) return replies.sticker;
@@ -293,6 +360,10 @@ function replyToQuestion(question, { legacy = false, location, previousDestinati
   // A sign lookup should keep its website meaning, even for words such as “age”.
   const signLookup = asksForSign(text) || /\b(sign library|example sentence)\b/.test(text);
   if (!signLookup) {
+    if (shoyaName.test(text) && /^(?:why|how come)\b.*\b(?:forgiv\w*|give .* (?:a|another) chance|talk to .* again)\b/.test(text)) return [storyReasons.grudge];
+    if (shoyaName.test(text) && /^why\b.*\b(?:bully|bullied|bullying)\b/.test(text)) {
+      return ['The film shows Shoya singling me out because I communicated differently and other classmates going along with it. It doesn’t excuse what happened. You can ask what changed when we met again.'];
+    }
     const personal = personalReply(text);
     if (personal) return personal;
   }
@@ -419,7 +490,7 @@ function followUp(question, previous) {
   if (where && !asksForSticker && !/^link\b/.test(text) && replyToShoko(previous.question) === replies.meet) {
     return { question, answer: "I first met Shoya in his elementary school classroom, when I transferred into his class.", sticker: "thinking", outside: false };
   }
-  if (where && previous.sticker && !/^link\b/.test(text)) {
+  if (where && previous.sticker && !/^link\b/.test(text) && (asksForSticker || previous.answer === replies.sticker[0])) {
     return { question, answer: "The sticker is right above this message. Here it is again!", sticker: previous.sticker, outside: false };
   }
   return null;
@@ -848,9 +919,24 @@ export function initChat({ legacy = false, stickerSources = {} } = {}) {
       menu.querySelector("summary").focus();
     } else toggle(false);
   });
-  const prompts = [...suggestions.querySelectorAll("[data-guide]")];
+  const choices = suggestions.querySelector(".chat-choices");
+  if (!legacy) {
+    const quickQuestions = [
+      "What is the purpose of this website?",
+      "How do I use Sign Messenger?",
+      "What is your story?",
+      "What are the practice guidelines?",
+    ];
+    choices.prepend(...quickQuestions.map(question => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.guide = "";
+      button.textContent = question;
+      return button;
+    }));
+  }
+  const prompts = [...choices.querySelectorAll("[data-guide]")];
   if (prompts.length > 2) {
-    const choices = suggestions.querySelector(".chat-choices");
     const more = document.createElement("button");
     more.type = "button";
     more.className = "chat-suggestions-more";
