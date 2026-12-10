@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A student portfolio featuring school projects, skills, achievements, and learning goals.">
+  <meta name="theme-color" content="#fce0eb">
+  <title>My Portfolio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #391829;
+      --muted: #684352;
+      --rose: #982555;
+      --rose-dark: #78183f;
+      --line: #edccda;
+      --paper: #fff8fb;
+      --serif: Georgia, 'Times New Roman', serif;
+      --sans: 'Segoe UI', system-ui, sans-serif;
+      --shadow: 0 18px 46px #90164415;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 100px;
+      scrollbar-width: thin;
+      scrollbar-color: #b9507e #fce0eb;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 1rem/1.65 var(--sans);
+      background:
+        radial-gradient(ellipse at 0 0, #f5a4c7 0, transparent 38rem),
+        radial-gradient(ellipse at 100% 22rem, #ffc0d8 0, transparent 42rem),
+        linear-gradient(160deg, #fff3f8, #fce1ec 70%, #fff5f9);
+    }
+
+    h1, h2, h3, p, figure { margin: 0; }
+    h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.04; }
+    h2 { font-size: clamp(2.25rem, 5vw, 3.65rem); letter-spacing: -.045em; }
+    h3 { font-size: 1.1rem; line-height: 1.3; }
+    a { color: inherit; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--rose); outline-offset: 4px; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .skip { position: fixed; top: -10rem; left: 1rem; z-index: 5; }
+    .skip:focus { top: 1rem; }
+    .glass { border: 1px solid #fffc; background: #fff8fbc9; box-shadow: var(--shadow); }
+
+    .topbar {
+      position: sticky;
+      top: 14px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-block: 16px 22px;
+      padding: 8px 10px 8px 20px;
+      border-radius: 24px;
+      background: #fff6faf0;
+      backdrop-filter: blur(16px);
+    }
+
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--rose-dark); font: bold 1.15rem var(--serif); text-decoration: none; white-space: nowrap; }
+    .brand span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f6d6e3; }
+    nav { display: flex; flex-wrap: wrap; gap: 2px; }
+    nav a { padding: 8px 13px; border-radius: 99px; font-size: .84rem; font-weight: 650; text-decoration: none; }
+    nav a:hover { background: #f8dfeb; }
+    nav a[aria-current="location"] { color: white; background: var(--rose); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      align-items: center;
+      gap: 24px;
+      min-height: 475px;
+      padding: clamp(28px, 5.8vw, 74px);
+      border-radius: 34px;
+      background: radial-gradient(ellipse at 90% 80%, #f7bfd7 0, transparent 54%), linear-gradient(125deg, #fffbfc, #fce0ec);
+    }
+
+    .eyebrow { color: var(--rose-dark); font-size: .73rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 12px 0 15px; font-size: clamp(3.4rem, 7.4vw, 6.25rem); letter-spacing: -.069em; }
+    h1 em { display: block; color: var(--rose); font-weight: inherit; }
+    .identity { font-weight: 650; }
+    .hero p + p { margin-top: 4px; }
+    .project-context { color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 9px 18px; border: 1px solid var(--line); border-radius: 99px; background: #fff8fb; color: var(--rose-dark); font-size: .88rem; font-weight: 700; text-decoration: none; }
+    .button.primary { background: var(--rose); border-color: var(--rose); color: white; }
+    .button:hover { background: #f8dfeb; }
+    .button.primary:hover { background: var(--rose-dark); }
+
+    .portrait-frame {
+      position: relative;
+      width: min(100%, 360px);
+      justify-self: center;
+      padding: 17px;
+      border: 1px solid #b34a7850;
+      border-radius: 50%;
+      aspect-ratio: 1;
+    }
+
+    .portrait {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 5px solid #fff7fa;
+      border-radius: 50%;
+      background: radial-gradient(circle at 28% 18%, #fff0f5 0, #f4c8dc 58%, #e7a7c4 100%);
+      box-shadow: 0 20px 35px #8b29532c;
+    }
+
+    .portrait-placeholder { text-align: center; color: var(--rose-dark); }
+    .portrait-placeholder span { display: block; font: italic clamp(3rem, 8vw, 6.75rem)/.9 var(--serif); letter-spacing: -.08em; opacity: .72; }
+    .portrait-placeholder small { display: block; margin-top: 12px; font-size: .78rem; font-weight: 650; }
+    .portrait img, .project-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .spark { position: absolute; z-index: 1; color: var(--rose); font-size: 1.65rem; line-height: 1; }
+    .spark.top { top: 5%; right: 12%; }
+    .spark.bottom { bottom: 10%; left: 4%; font-size: 1.2rem; }
+
+    .highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .highlight { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 15px 10px; border-radius: 20px; text-align: center; text-decoration: none; }
+    .highlight:hover strong { text-decoration: underline; }
+    .highlight strong { color: var(--rose-dark); font-size: .94rem; line-height: 1.25; }
+    .highlight-icon { font-size: 1.2rem; line-height: 1.3; }
+    .highlight-caption { color: var(--muted); font-size: .84rem; line-height: 1.4; }
+
+    .section { margin-top: clamp(48px, 8vw, 96px); }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 0 0 20px; }
+    .section-heading p { max-width: 32ch; color: var(--muted); }
+    .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; align-items: start; }
+    .project { display: grid; grid-template-rows: auto 1fr; border-radius: 26px; overflow: hidden; }
+    .projects { align-items: stretch; }
+    .projects:has(details[open]) { align-items: start; }
+    .project-body { display: flex; flex-direction: column; align-items: start; gap: 11px; padding: 21px; }
+    .project-body h3 { font-family: var(--serif); font-size: 1.67rem; font-weight: 400; letter-spacing: -.035em; }
+    .project-body p { color: var(--muted); }
+    .project-art { position: relative; display: grid; place-items: center; aspect-ratio: 1.8; overflow: hidden; padding: 18px; }
+    .project-art img { object-position: center; }
+    .pharmacy { background: linear-gradient(135deg, #fce1ed, #eda9c9); }
+    .scheduler { background: linear-gradient(135deg, #f4e3fa, #ceb5e7); }
+    .inventory { background: linear-gradient(135deg, #ffe9e2, #efb7b7); }
+    .mini-window {
+      width: min(228px, 88%);
+      padding: 13px 15px;
+      border: 1px solid #fffe;
+      border-radius: 15px;
+      background: #fffbfbed;
+      box-shadow: 0 13px 26px #55224324;
+      color: #55233e;
+      font-size: .77rem;
+      line-height: 1.4;
+      transform: rotate(-5deg);
+    }
+
+    .scheduler .mini-window { color: #473361; transform: rotate(4deg); }
+    .inventory .mini-window { color: #612e3a; transform: rotate(-4deg); }
+    .window-title { display: flex; align-items: center; gap: 8px; font-weight: 750; }
+    .window-title span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #f7dce9; }
+    .window-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 8px; padding: 5px 8px; border-radius: 6px; background: #f6e6ef; font-size: .7rem; }
+    .scheduler .window-row { background: #eee4f6; }
+    .inventory .window-row { background: #f9e7e6; }
+    .queue { display: flex; gap: 4px; margin-top: 10px; }
+    .queue span { flex: 1; padding: 5px 3px; border-radius: 5px; background: #e8d8f4; text-align: center; }
+    .queue span:nth-child(2) { flex: 1.5; background: #72538e; color: white; }
+
+    details { width: 100%; border-top: 1px solid var(--line); }
+    .project-body details { margin-top: auto; }
+    summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 11px; color: var(--rose-dark); font-size: .87rem; font-weight: 750; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; font-size: 1.2rem; line-height: 1; }
+    details[open] summary::after { content: '−'; }
+    .project-note { display: grid; gap: 10px; margin-top: 12px; font-size: .88rem; }
+    .flow { padding: 10px 12px; border-radius: 12px; background: #f8e5ee; }
+
+    .about { display: grid; grid-template-columns: .75fr 1.25fr; gap: 36px; align-items: start; padding: clamp(24px, 5vw, 56px); border-radius: 32px; }
+    .about .eyebrow { margin-bottom: 8px; }
+    .bio p + p { margin-top: 10px; }
+    .bio { color: var(--muted); font-size: 1.06rem; }
+    .bio strong { color: var(--ink); }
+    .skill { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 12px; height: 100%; padding: 18px; border-radius: 20px; }
+    .skill span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #f7dce9; color: var(--rose-dark); font-weight: 800; }
+    .skill p { margin-top: 5px; color: var(--muted); font-size: .92rem; }
+
+    .recognition { display: grid; grid-template-columns: 1.15fr .85fr; align-items: start; gap: 16px; }
+    .recognition-group { border-radius: 26px; padding: clamp(18px, 3vw, 30px); }
+    .recognition-group > h3 { margin-bottom: 6px; color: var(--rose-dark); font: 1.55rem var(--serif); }
+    .credentials { padding: 0; margin: 0; list-style: none; }
+    .credentials li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 13px 0; }
+    .credentials li + li { border-top: 1px solid var(--line); }
+    .credentials li:last-child { padding-bottom: 0; }
+    .credentials .icon { width: 26px; height: 26px; border-radius: 50%; text-align: center; background: #f7dce9; color: var(--rose-dark); font-size: .83rem; }
+    .credentials strong { display: block; line-height: 1.38; }
+    .credentials small { display: block; margin-top: 4px; color: var(--muted); }
+    .proof { display: inline-block; margin-top: 5px; color: var(--rose-dark); font-size: .8rem; }
+
+    .goals { border-radius: 30px; padding: clamp(22px, 4.5vw, 48px); }
+    .goal-list { margin: 28px 0 0; padding: 0; list-style: none; }
+    .goal-list li { height: 100%; padding: 16px 15px 0 0; border-top: 2px solid #d37a9e; }
+    .goal-list p { margin-top: 6px; color: var(--muted); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-block: 28px; padding: 14px 4px; color: var(--muted); font-size: .83rem; }
+    footer a { color: var(--rose-dark); font-weight: 700; }
+
+    @media (max-width: 850px) {
+      .topbar { gap: 8px; padding-left: 12px; }
+      nav a { padding-inline: 9px; }
+      .hero { min-height: 400px; }
+      .project-body { padding: 16px; }
+      .skill { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      html { scroll-padding-top: 15px; }
+      .wrap { width: calc(100% - 28px); }
+      .topbar { position: static; flex-direction: column; align-items: flex-start; margin-top: 10px; padding: 10px; }
+      nav { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      nav a { padding-inline: 2px; text-align: center; font-size: clamp(.72rem, 3.3vw, .86rem); }
+      .hero { grid-template-columns: 1fr; gap: 26px; padding: 25px; }
+      .portrait-frame { width: min(100%, 230px); padding: 11px; }
+      .portrait-placeholder span { font-size: 4.2rem; }
+      .highlights { gap: 6px; }
+      .highlight { padding: 10px 5px; border-radius: 15px; }
+      .highlight strong { font-size: .83rem; }
+      .highlight-caption { font-size: .75rem; }
+      .section-heading { align-items: start; flex-direction: column; gap: 9px; }
+      .columns, .about, .recognition { grid-template-columns: 1fr; }
+      .about { gap: 16px; }
+      .skill { grid-template-columns: auto 1fr; }
+      .goal-list { gap: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip button" href="#main">Skip to content</a>
+  <header class="topbar glass wrap">
+    <a class="brand" href="#home"><span aria-hidden="true">✦</span> My Portfolio</a>
+    <nav aria-label="Portfolio">
+      <a href="#home" aria-current="location">Home</a>
+      <a href="#projects">Projects</a>
+      <a href="#about">About Me</a>
+      <a href="#skills">Skills</a>
+      <a href="#achievements">Achievements</a>
+      <a href="#goals">Goals</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- Replace the name, initials, course, year, school and interests with your own details. -->
+    <!-- Optional images go in an images folder next to this HTML file. Use the paths in data-photo and data-proof. -->
+    <section id="home" class="hero glass" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Hello, I’m</p>
+        <h1 id="hero-title">Your Full <em>Name</em></h1>
+        <p class="identity">[Your Course and Year Level]</p>
+        <p class="project-context">Business Process Management Final Project</p>
+        <div class="actions">
+          <a class="button primary" href="#projects">View My Work <span aria-hidden="true">↘</span></a>
+          <a class="button" href="#about">About Me</a>
+        </div>
+      </div>
+      <figure class="portrait-frame">
+        <div class="portrait" data-photo="images/profile.jpg" data-alt="Portrait of the portfolio author">
+          <div class="portrait-placeholder"><span aria-hidden="true">YN</span><small>Your photo</small></div>
+        </div>
+        <span class="spark top" aria-hidden="true">✦</span>
+        <span class="spark bottom" aria-hidden="true">✧</span>
+      </figure>
+    </section>
+
+    <section class="highlights" aria-label="Portfolio highlights">
+      <a class="highlight glass" href="#skills">
+        <span class="highlight-icon" aria-hidden="true">🎬</span>
+        <strong>Creative</strong>
+        <span class="highlight-caption">Photo &amp; video editing</span>
+      </a>
+      <a class="highlight glass" href="#projects">
+        <span class="highlight-icon" aria-hidden="true">💡</span>
+        <strong>Problem Solver</strong>
+        <span class="highlight-caption">Systems for everyday needs</span>
+      </a>
+      <a class="highlight glass" href="#seminars">
+        <span class="highlight-icon" aria-hidden="true">🌱</span>
+        <strong>Always Learning</strong>
+        <span class="highlight-caption">Cloud and robotics trainings</span>
+      </a>
+    </section>
+
+    <section id="projects" class="section" aria-labelledby="projects-title">
+      <div class="section-heading">
+        <h2 id="projects-title">Selected School Projects</h2>
+        <p>Three projects exploring how people and systems get things done.</p>
+      </div>
+      <div class="columns projects">
+        <article class="project glass">
+          <div class="project-art pharmacy" data-photo="images/project1.jpg" data-alt="PharmaFind project screenshot">
+            <div class="mini-window" aria-hidden="true">
+              <div class="window-title"><span>✚</span> Find a medicine</div>
+              <div class="window-row">Search by medicine name <b>⌕</b></div>
+              <div class="window-row"><b>Nearby pharmacy</b><span>In stock</span></div>
+            </div>
+          </div>
+          <div class="project-body">
+            <p class="eyebrow">Web application</p>
+            <h3>PharmaFind</h3>
+            <p>A medicine search and pharmacy locator designed to help people find the medicine they need.</p>
+            <details>
+              <summary>See the process</summary>
+              <div class="project-note">
+                <p><strong>Problem.</strong> Finding a medicine can take time when you don’t know which pharmacy has it.</p>
+                <p class="flow"><strong>Before:</strong> Need medicine → Visit a nearby pharmacy → Ask if it’s available → Try another pharmacy if needed.</p>
+                <p class="flow"><strong>Proposed:</strong> Search for the medicine → Check which pharmacies list it → Choose where to go.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+        <article class="project glass">
+          <div class="project-art scheduler" data-photo="images/project2.jpg" data-alt="CPU Scheduling project screenshot">
+            <div class="mini-window" aria-hidden="true">
+              <div class="window-title"><span>↔</span> CPU timeline</div>
+              <div class="queue"><span>Process A</span><span>Process B</span><span>Process C</span></div>
+              <div class="window-row"><span>Ready queue</span><b>→ CPU</b></div>
+            </div>
+          </div>
+          <div class="project-body">
+            <p class="eyebrow">Operating systems</p>
+            <h3>CPU Scheduling</h3>
+            <p>An exploration of how a computer decides the order in which processes use the CPU.</p>
+            <details>
+              <summary>See the process</summary>
+              <div class="project-note">
+                <p class="flow"><strong>Process flow:</strong> Processes arrive → Wait in the ready queue → The scheduler picks the next process → The CPU runs it → The process completes.</p>
+                <p><strong>What I learned.</strong> Mapping the steps helped me understand how a process moves from the ready queue to the CPU.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+        <article class="project glass">
+          <div class="project-art inventory" data-photo="images/project3.jpg" data-alt="inBENTAry project screenshot">
+            <div class="mini-window" aria-hidden="true">
+              <div class="window-title"><span>▦</span> Store inventory</div>
+              <div class="window-row"><b>Item</b><b>Stock</b></div>
+              <div class="window-row"><span>Instant noodles</span><b>18</b></div>
+              <div class="window-row"><span>Canned goods</span><b>12</b></div>
+            </div>
+          </div>
+          <div class="project-body">
+            <p class="eyebrow">Sales and inventory</p>
+            <h3>inBENTAry</h3>
+            <p>A sari-sari store tool for selecting items in an order and keeping track of what’s in stock.</p>
+            <details>
+              <summary>See the process</summary>
+              <div class="project-note">
+                <p><strong>Problem.</strong> Writing down sales and counting stock by hand takes time and can lead to errors.</p>
+                <p class="flow"><strong>Before:</strong> Take the order → Calculate the total by hand → Record the sale in a notebook → Count remaining items.</p>
+                <p class="flow"><strong>Proposed:</strong> Select ordered items → Review the total → Record the sale and update inventory.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="section about glass" aria-labelledby="about-title">
+      <div>
+        <p class="eyebrow">Student profile</p>
+        <h2 id="about-title">About Me</h2>
+      </div>
+      <div class="bio">
+        <p>Hi! I’m <strong>[Your Name]</strong>, a [year level] [course] student at [School Name]. Outside class, I enjoy [your hobbies or interests].</p>
+        <p>I’m interested in how digital tools can make everyday tasks easier. I also enjoy editing photos and videos and want to keep growing both my technical and creative skills.</p>
+      </div>
+    </section>
+
+    <section id="skills" class="section" aria-labelledby="skills-title">
+      <div class="section-heading"><h2 id="skills-title">My Skills</h2></div>
+      <div class="columns">
+        <article class="skill glass"><span aria-hidden="true">↳</span><div><h3>Process Mapping</h3><p>Drawing flowcharts that show each step, decision, and person involved.</p></div></article>
+        <article class="skill glass"><span aria-hidden="true">⌕</span><div><h3>Process Analysis</h3><p>Finding delays, repeated work, and bottlenecks, then asking why they happen.</p></div></article>
+        <article class="skill glass"><span aria-hidden="true">↗</span><div><h3>Process Improvement</h3><p>Suggesting simpler steps that save time and reduce errors.</p></div></article>
+        <article class="skill glass"><span aria-hidden="true">↔</span><div><h3>Teamwork and Communication</h3><p>Working with classmates and presenting ideas clearly.</p></div></article>
+        <article class="skill glass"><span aria-hidden="true">▶</span><div><h3>Photo &amp; Video Editing</h3><p>Editing photos and videos to make clear, creative content.</p></div></article>
+        <article class="skill glass"><span aria-hidden="true">&lt;/&gt;</span><div><h3>Digital Tools</h3><p>Microsoft Office, Canva, Acode, and basic HTML and CSS.</p></div></article>
+      </div>
+    </section>
+
+    <section id="achievements" class="section" aria-labelledby="achievements-title">
+      <div class="section-heading"><h2 id="achievements-title">Achievements</h2></div>
+      <div class="recognition">
+        <section class="recognition-group glass" aria-labelledby="awards-title">
+          <h3 id="awards-title">Awards &amp; Honors</h3>
+          <ul class="credentials">
+            <li><span class="icon" aria-hidden="true">✦</span><div data-proof="images/award1.jpg"><strong>With High Honor</strong><small>June 7, 2024 · Metro Manila College</small></div></li>
+            <li><span class="icon" aria-hidden="true">✦</span><div data-proof="images/award2.jpg"><strong>Best in Information and Communication Technology</strong><small>June 7, 2024 · Metro Manila College</small></div></li>
+            <li><span class="icon" aria-hidden="true">✦</span><div data-proof="images/award3.jpg"><strong>Best in Capstone</strong><small>June 7, 2024 · Metro Manila College</small></div></li>
+            <li><span class="icon" aria-hidden="true">✦</span><div data-proof="images/award4.jpg"><strong>Best in Work Immersion</strong><small>June 7, 2024 · Metro Manila College</small></div></li>
+            <li><span class="icon" aria-hidden="true">1</span><div data-proof="images/award5.jpg"><strong>1st Place, ICT Quiz Bee</strong><small>MathSciTech 2023</small></div></li>
+            <li><span class="icon" aria-hidden="true">3</span><div data-proof="images/award6.jpg"><strong>3rd Place, Academic Quiz Bee</strong><small>75th Founding Anniversary</small></div></li>
+            <li><span class="icon" aria-hidden="true">2</span><div data-proof="images/award7.jpg"><strong>2nd Place, Academic Quiz Bee</strong><small>77th Founding Anniversary</small></div></li>
+          </ul>
+        </section>
+        <section id="seminars" class="recognition-group glass" aria-labelledby="seminars-title">
+          <h3 id="seminars-title">Seminars &amp; Trainings</h3>
+          <ul class="credentials">
+            <li><span class="icon" aria-hidden="true">✧</span><div data-proof="images/seminar1.jpg"><strong>Cloudchain Summit: Blockchain and Web3 in AWS</strong><small>September 23, 2026 · Quezon City University</small></div></li>
+            <li><span class="icon" aria-hidden="true">✧</span><div data-proof="images/seminar2.jpg"><strong>Unlocking the Power of Azure: Navigating Cloud Solutions for Seamless Integration</strong><small>November 23, 2024 · Quezon City University</small></div></li>
+            <li><span class="icon" aria-hidden="true">✧</span><div data-proof="images/seminar3.jpg"><strong>Vex iQ Robotics Workshop</strong><small>February 21, 2023 · Metro Manila College</small></div></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="goals" class="section goals glass" aria-labelledby="goals-title">
+      <div class="section-heading">
+        <h2 id="goals-title">Learning Goals</h2>
+        <p>I want to grow my technical and creative skills as I prepare for a career in IT.</p>
+      </div>
+      <ol class="columns goal-list">
+        <li><h3>Short-term</h3><p>Do well in my subjects and improve my photo and video editing.</p></li>
+        <li><h3>Mid-term</h3><p>Learn more about web design and cloud technology through practice, seminars, and training.</p></li>
+        <li><h3>Long-term</h3><p>Graduate and build a career in IT where I can use my skills to help others.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>© 2026 [Your Name] · Business Process Management Final Project</p>
+    <a href="#home">Back to top ↑</a>
+  </footer>
+
+  <script>
+    // Keep the original cover or portrait placeholder when an optional image is absent.
+    for (const frame of document.querySelectorAll('[data-photo]')) {
+      const image = new Image();
+      image.alt = frame.dataset.alt;
+      image.onload = () => frame.replaceChildren(image);
+      image.src = frame.dataset.photo;
+    }
+
+    for (const credential of document.querySelectorAll('[data-proof]')) {
+      const image = new Image();
+      image.onload = () => {
+        const link = document.createElement('a');
+        link.href = credential.dataset.proof;
+        link.className = 'proof';
+        link.textContent = 'View photo';
+        link.setAttribute('aria-label', 'View photo for ' + credential.querySelector('strong').textContent);
+        credential.append(link);
+      };
+      image.src = credential.dataset.proof;
+    }
+
+    const navigation = [...document.querySelectorAll('nav a')];
+    const sections = navigation.map(link => document.querySelector(link.hash));
+    const footer = document.querySelector('footer');
+
+    function highlightSection() {
+      const readingLine = Math.min(180, window.innerHeight * 0.28);
+      const lastSection = sections[sections.length - 1];
+      const footerVisible = footer.getBoundingClientRect().bottom <= window.innerHeight;
+      const current = footerVisible && lastSection.getBoundingClientRect().top < window.innerHeight
+        ? lastSection
+        : sections.findLast(section => section.getBoundingClientRect().top <= readingLine) || sections[0];
+
+      for (const link of navigation) {
+        if (link.hash === '#' + current.id) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      }
+    }
+
+    let updatePending = false;
+    function scheduleHighlight() {
+      if (updatePending) return;
+      updatePending = true;
+      requestAnimationFrame(() => {
+        highlightSection();
+        updatePending = false;
+      });
+    }
+
+    window.addEventListener('scroll', scheduleHighlight, { passive: true });
+    window.addEventListener('resize', scheduleHighlight);
+    scheduleHighlight();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readFirstHelloProgress } from '../learning/first-hello.jsx';
 
 export function OurApproach() {
@@ -54,19 +54,19 @@ const courtyardTips = [
     character: 'Shoko',
     id: 'shoko',
     title: 'Get their attention',
-    description: 'A gentle wave can help. Wait until the other person can see you before you start signing.',
+    description: 'Wave gently and wait for them to look before signing.',
   },
   {
     character: 'Shoya',
     id: 'shoya',
     title: 'Keep your face visible',
-    description: 'Face the other person and look for good lighting so they can see your hands and expressions.',
+    description: 'Face the other person in good light so they can see your hands and face.',
   },
   {
     character: 'Yuzuru',
     id: 'yuzuru',
-    title: 'Ask how they prefer to communicate',
-    description: 'Ask whether they prefer signing, writing, or another way to talk.',
+    title: 'Ask what works for them',
+    description: 'Ask if they prefer signing, writing, or another way to talk.',
   },
 ];
 
@@ -124,6 +124,17 @@ function Courtyard() {
 
 export function NotebookIntro() {
   const [progress, setProgress] = useState(readFirstHelloProgress);
+  const opening = useRef(null);
+  useLayoutEffect(() => {
+    const section = opening.current;
+    const header = section.closest('.sg-home').querySelector('.shared-header');
+    if (!header) return;
+    const measure = () => section.style.setProperty('--sg-home-header-height', `${header.getBoundingClientRect().height}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const update = () => setProgress(readFirstHelloProgress());
     window.addEventListener('pageshow', update);
@@ -133,19 +144,19 @@ export function NotebookIntro() {
       window.removeEventListener('storage', update);
     };
   }, []);
-  const firstHelloLabel = progress.completed ? 'Review First Hello' : progress.step > 0 ? 'Continue First Hello' : 'Begin First Hello';
+  const firstHelloLabel = progress.completed ? 'Review First Hello' : progress.step > 0 ? 'Continue First Hello' : 'Start your first lesson';
   return <>
-    <section className="sg-opening">
+    <section className="sg-opening" ref={opening}>
       <div className="wrap sg-opening-grid">
         <div className="sg-opening-copy">
           <p className="sg-kicker">For beginners</p>
           <h1>Learn sign language.</h1>
-          <p className="sg-intro">Practice starting a visual conversation, explore fingerspelling and everyday vocabulary, and find Deaf-led resources.</p>
+          <p className="sg-intro">Start with greetings, everyday signs, and fingerspelling.</p>
           <div className="sg-actions">
             <a className="sg-primary" href="/learn#first-hello">{firstHelloLabel} <span aria-hidden="true">↗</span></a>
             <a className="sg-secondary" href="/library">Browse vocabulary <span aria-hidden="true">↗</span></a>
           </div>
-          <p className="sg-opening-status">Learning preview. Sign demonstrations are still in development.</p>
+          <p className="sg-opening-status">Learning preview · More videos to come.</p>
         </div>
         <Courtyard />
       </div>
@@ -181,7 +192,7 @@ export function NotebookIntro() {
 const tools = [
   { id: 'library', title: 'Sign Library', text: 'Look up a sign or browse by topic.', character: 'shoko' },
   { id: 'sentences', title: 'Sentences', text: 'Explore everyday phrases in the sign viewer.', character: 'yuzuru' },
-  { id: 'practice', title: 'Practice', text: 'Review ASL handshapes with flashcards, quizzes, and a printable practice sheet.', character: 'shoya' },
+  { id: 'practice', title: 'Practice', text: 'Review ASL with flashcards, quizzes, and a printable sheet.', character: 'shoya' },
 ];
 
 export function NotebookHero({ title, text, character, label = 'Your learning notebook' }) {

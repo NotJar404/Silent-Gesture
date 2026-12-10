@@ -7,9 +7,9 @@ import { loadRecordingPreviews, recordingPreview } from "../library/recording-pr
 import { browseTopics, catalog as entries, entriesForBrowseTopic, meanings, topicLabel } from "../library/sign-examples.mjs";
 const labels = { All: "All words", ...Object.fromEntries(entries.map((entry) => [entry.topic, topicLabel(entry.topic)])) };
 const pageSize = 5;
-// Each guide occupies one column of the shared four-frame sprite sheet.
+// Each guide occupies one column of the shared pose sheet.
 const courtyardGuides = [
-  { name: "Shoko", title: "Get attention", tip: "Wave gently where the other person can see you. Wait until they’re looking before you sign." },
+  { name: "Shoko", title: "Get attention", tip: "Wave gently where they can see you. Wait until they’re looking before you sign." },
   { name: "Tomohiro", title: "Check the language", badge: "FSL & ASL", tip: "Filipino Sign Language (FSL) and American Sign Language (ASL) are distinct languages. Check the language label on a demonstration before you practice it." },
   { name: "Yuzuru", title: "Watch for clues", badge: "Visual cues", tip: "Watch the signer’s face and body along with their hands. A familiar sign and the situation can help you follow the exchange." },
   { name: "Shoya", title: "Recall a sign", tip: "Pick one sign you’ve learned. Try it from memory, then compare it with the demonstration." },
@@ -39,29 +39,34 @@ export function mountLearningNotebook(original) {
         </div>
         <div class="cl-courtyard-guides" role="group" aria-label="Courtyard learning tips">
           ${courtyardGuides.map(({ name, title, badge = title }, index) => `<button type="button" class="cl-courtyard-guide"
-            aria-label="${badge} with ${name}" aria-pressed="${index === 0}" aria-controls="cl-courtyard-note">
+            aria-label="${badge} with ${name}" aria-pressed="false" aria-controls="cl-courtyard-note">
             <span class="cl-guide-figure" aria-hidden="true">
               <span class="cl-guide-portrait" style="--guide-column:${index * 100 / 3}%"></span>
-              <span class="cl-guide-badge">${badge}</span>
             </span>
+            <span class="cl-guide-badge" aria-hidden="true">${badge}</span>
           </button>`).join("")}
         </div>
-        <aside id="cl-courtyard-note" aria-label="Courtyard tip" aria-live="polite" aria-atomic="true">
-          <strong>${courtyardGuides[0].name} · ${courtyardGuides[0].title}</strong>
-          <p>${courtyardGuides[0].tip}</p>
+        <aside id="cl-courtyard-note" aria-label="Courtyard tip">
+          <div class="cl-current-tip" aria-live="polite" aria-atomic="true">
+            <strong>Courtyard tips</strong>
+            <p>Choose a character to read their tip.</p>
+          </div>
+          ${courtyardGuides.map(({ name, title, tip }) => `<div class="cl-tip-size" aria-hidden="true">
+            <strong>${name} · ${title}</strong><p>${tip}</p>
+          </div>`).join("")}
         </aside>
       </div>
     </div>
     <div class="cl-tabs" role="tablist" aria-label="Learning notebook">
       <button role="tab" data-tab="lessons">Lessons</button>
-      <button role="tab" data-tab="library">Sign library</button>
-      <button role="tab" data-tab="saved">Saved words <span id="cl-count">0</span></button>
+      <button role="tab" data-tab="library" aria-label="Sign library"><span class="cl-tab-long">Sign </span>library</button>
+      <button role="tab" data-tab="saved">Saved<span class="cl-tab-long"> words</span> <span id="cl-count">0</span></button>
       <button role="tab" data-tab="reference">Reference</button>
     </div>
     <div id="cl-panel" role="tabpanel"></div>
     <p class="cl-page-note">Vocabulary demonstrations list the language used in each recording.</p>`;
   const $ = (s) => main.querySelector(s);
-  let topic = "All", selected = entries[0], query = "", page = 0, tab = "library", savedPage = 0;
+  let topic = "All", selected = entries[0], query = "", page = 0, tab, savedPage = 0;
   let previews;
   let defaultSelection = true;
   const hasRecording = entry => hasReviewedRecording(entry) || Boolean(recordingPreview(previews, entry));
@@ -119,6 +124,7 @@ export function mountLearningNotebook(original) {
   }
   function updateCount() {
     $("#cl-count").textContent = saved.size;
+    $('[data-tab="saved"]').setAttribute("aria-label", `Saved words, ${saved.size} saved`);
   }
   function updateSave() {
     const b = $("#cl-save");
@@ -143,9 +149,12 @@ export function mountLearningNotebook(original) {
     selected = entry;
     renderViewer();
     renderList();
-    if (focus && innerWidth < 761) {
+    if (!focus) return;
+    if (matchMedia("(max-width: 760px)").matches) {
       $("#cl-viewer").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
       $("#cl-viewer-title").focus({ preventScroll: true });
+    } else {
+      $('.cl-word[aria-pressed="true"]')?.focus({ preventScroll: true });
     }
   }
   function renderViewer() {
@@ -467,6 +476,20 @@ export function mountLearningNotebook(original) {
     if (tab === "reference") showStack(referenceIds, "cl-reference-stack");
     if (tab === "lessons") showStack(lessonIds, "cl-lesson-stack");
   }
+  function showLinkedTab() {
+    const anchor = location.hash.slice(1);
+    const isLesson = lessonIds.includes(anchor) || anchor.startsWith("hello-");
+    const isReference = referenceIds.includes(anchor);
+    const destination = isLesson ? "lessons"
+      : isReference ? "reference"
+      : anchor === "review" ? "saved"
+      : ["signs", "browse-signs"].includes(anchor) ? "library" : null;
+    if (!destination) return false;
+    if (tab !== destination) setTab(destination);
+    const target = isLesson || isReference ? document.getElementById(anchor) : $(".cl-tabs");
+    requestAnimationFrame(() => target?.scrollIntoView());
+    return true;
+  }
   main.addEventListener("click", (event) => {
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;
@@ -517,85 +540,61 @@ export function mountLearningNotebook(original) {
     };
   });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const guideButtons = [...main.querySelectorAll(".cl-courtyard-guide")];
-  const courtyardNote = $("#cl-courtyard-note");
-  let selectedGuide = 0;
-  let courtyardInteracted = false;
-  const guideMotions = guideButtons.map((button, index) => {
-    const figure = button.querySelector(".cl-guide-figure");
-    const portrait = button.querySelector(".cl-guide-portrait");
-    let poseAnimation, walkAnimation;
-    let previewing = false;
-    function playGuide(frames, duration) {
-      poseAnimation?.cancel();
-      const position = frame => `${frame * 100 / 3}%`;
-      const lastPosition = position(frames.at(-1));
-      portrait.style.backgroundPositionY = lastPosition;
-      if (reducedMotion.matches) return Promise.resolve(true);
-      const poses = frames.map((frame, step) => ({
-        backgroundPositionY: position(frame), offset: step / frames.length, easing: "step-end",
-      }));
-      poses.push({ backgroundPositionY: lastPosition, offset: 1 });
-      poseAnimation = portrait.animate(poses, { duration });
-      return poseAnimation.finished.then(() => true, () => false);
-    }
-    function previewGuide() {
-      if (previewing) return;
-      courtyardInteracted = true;
-      previewing = true;
-      walkAnimation?.cancel();
-      playGuide([0, 2, 3], 720);
-    }
-    function endPreview() {
-      if (!previewing || selectedGuide === index || button.matches(":hover,:focus-visible")) return;
-      turnAway();
-    }
-    function turnAway() {
-      previewing = false;
-      walkAnimation?.cancel();
-      playGuide([3, 2, 0], 510);
-    }
+  const guides = [...main.querySelectorAll(".cl-courtyard-guide")].map(button => ({
+    button,
+    portrait: button.querySelector(".cl-guide-portrait"),
+    animation: null,
+  }));
+  const courtyardNote = $(".cl-current-tip");
+  let selectedGuide = null;
+  let hoveredGuide = null;
+  let facingGuide = null;
+
+  function turnGuide(guide, forward) {
+    const from = getComputedStyle(guide.portrait).backgroundPositionY;
+    const to = forward ? "100%" : "0%";
+    guide.animation?.cancel();
+    guide.button.toggleAttribute("data-facing-forward", forward);
+    if (reducedMotion.matches || from === to) return;
+    guide.animation = guide.portrait.animate([
+      { backgroundPositionY: from, easing: "step-end" },
+      { backgroundPositionY: "66.6667%", easing: "step-end" },
+      { backgroundPositionY: to },
+    ], 340);
+  }
+
+  function updateFacing() {
+    const next = hoveredGuide ?? selectedGuide;
+    if (next === facingGuide) return;
+    if (facingGuide !== null) turnGuide(guides[facingGuide], false);
+    if (next !== null) turnGuide(guides[next], true);
+    facingGuide = next;
+  }
+
+  guides.forEach(({ button }, index) => {
     button.addEventListener("pointerenter", event => {
-      if (event.pointerType !== "touch") previewGuide();
+      if (event.pointerType === "touch") return;
+      hoveredGuide = index;
+      updateFacing();
     });
-    button.addEventListener("pointerleave", endPreview);
-    button.addEventListener("focus", () => {
-      if (button.matches(":focus-visible")) previewGuide();
+    button.addEventListener("pointerleave", () => {
+      if (hoveredGuide !== index) return;
+      hoveredGuide = null;
+      updateFacing();
     });
-    button.addEventListener("blur", endPreview);
     button.addEventListener("click", () => {
       if (selectedGuide !== index) {
         const { name, title, tip } = courtyardGuides[index];
-        guideButtons[selectedGuide].setAttribute("aria-pressed", "false");
-        guideMotions[selectedGuide].turnAway();
+        if (selectedGuide !== null) guides[selectedGuide].button.setAttribute("aria-pressed", "false");
         selectedGuide = index;
         button.setAttribute("aria-pressed", "true");
         courtyardNote.querySelector("strong").textContent = `${name} · ${title}`;
         courtyardNote.querySelector("p").textContent = tip;
       }
-      previewGuide();
+      hoveredGuide = null;
+      updateFacing();
     });
-    async function walkIn() {
-      previewing = false;
-      walkAnimation?.cancel();
-      const walked = playGuide([0, 1, 0, 1, 0, 1, 0], 1390);
-      if (!reducedMotion.matches) {
-        walkAnimation = figure.animate([
-          { transform: "translateY(19px) scale(1.06)" },
-          { transform: "translateY(0) scale(1)" },
-        ], { duration: 1320 + index * 55, easing: "ease-out" });
-      }
-      if (await walked && selectedGuide === index) previewGuide();
-    }
-    return { walkIn, turnAway, previewGuide };
   });
-  const courtyardArtwork = new Image();
-  courtyardArtwork.src = "/assets/learn-walk-guides.webp";
-  courtyardArtwork.decode().then(() => {
-    if (courtyardInteracted) return;
-    if (location.hash) guideMotions[0].previewGuide();
-    else guideMotions.forEach(guide => guide.walkIn());
-  }).catch(() => {});
   const params = new URLSearchParams(location.search);
   const requestedTopic = params.get("topic");
   if (vocabulary.some((entry) => entry.topic === requestedTopic) || topicGroups.some(group => group.id === requestedTopic)) topic = requestedTopic;
@@ -610,15 +609,13 @@ export function mountLearningNotebook(original) {
   const anchor = location.hash.slice(1);
   const opensLessons = location.pathname.replace(/\/$/, "") !== "/library"
     && !anchor && !["topic", "q", "selected"].some(key => params.has(key));
-  if (lessonIds.includes(anchor) || anchor.startsWith("hello-")) {
-    setTab("lessons");
-    requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
-  } else if (referenceIds.includes(anchor) || requestedTopic === "Numbers") {
-    setTab("reference");
-    requestAnimationFrame(() => document.getElementById(anchor || "numbers")?.scrollIntoView());
-  } else if (opensLessons) {
-    setTab("lessons");
-  } else setTab(anchor === "review" ? "saved" : "library");
+  if (!showLinkedTab()) {
+    if (requestedTopic === "Numbers") {
+      setTab("reference");
+      requestAnimationFrame(() => document.getElementById("numbers")?.scrollIntoView());
+    } else setTab(opensLessons ? "lessons" : "library");
+  }
+  window.addEventListener("hashchange", showLinkedTab);
   void loadRecordingPreviews().then(result => {
     if (!result) return;
     previews = result;

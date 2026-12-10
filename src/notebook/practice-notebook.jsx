@@ -312,15 +312,15 @@ export function PracticeNotebook() {
   return <main id="main" className="wrap sg-practice-notebook sg-tool-page">
     <NotebookCover page="practice" />
     <nav className="sg-practice-nav" aria-label="Practice sections">
-      <a id="alphabet" href="/learn#alphabet">Alphabet reference ↗</a>
+      <a id="alphabet" href="/learn#alphabet">ASL alphabet</a>
       <a className="sg-primary" href="#round">Flashcards &amp; quiz</a>
       <a href="#handout">Practice sheet</a>
-      <a id="numbers" href="/learn#numbers">Numbers reference ↗</a>
+      <a id="numbers" href="/learn#numbers">ASL numbers</a>
     </nav>
     <section className="sg-practice-panel sg-messenger-entry" aria-labelledby="messenger-entry-title">
       <div>
         <h2 id="messenger-entry-title">Sign Messenger</h2>
-        <p>Practice Filipino Sign Language in a simulated chat with Shoko. Watch a reply, check its meaning, and send a sign or type back.</p>
+        <p>Practice Filipino Sign Language in a simulated chat with Shoko.</p>
       </div>
       <a className="sg-primary" href="/sign-messenger">Open Sign Messenger <span aria-hidden="true">→</span></a>
     </section>

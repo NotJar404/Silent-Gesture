@@ -27,6 +27,7 @@
 
 .sg-messenger-page .messenger {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: min(100dvh, var(--chat-viewport, 100dvh));
   padding-top: env(safe-area-inset-top);
@@ -364,4 +365,9 @@
   .sg-messenger-page .picker-entry { gap: 6px 8px; padding-inline: 9px 7px; }
   .sg-messenger-page .picker-actions button { min-height: 44px; }
   .sg-messenger-page .picker-actions:has(.picker-preview-action) { flex-direction: column-reverse; align-items: stretch; }
+}
+
+@media (max-width: 315px) {
+  .sg-messenger-page .chat-header .avatar { width: 26px; }
+  .sg-messenger-page .chat-header { gap: 4px; }
 }
